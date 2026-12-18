@@ -40,6 +40,7 @@ export interface Book {
   publisher: string | null;
   publishedYear: number | null;
   shelfLocation: string | null;
+  donorName?: string | null;
   description: string | null;
   isAvailable: boolean;
   createdAt: string;

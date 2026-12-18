@@ -303,6 +303,7 @@ export class BooksService implements OnApplicationBootstrap {
       publisher: dto.publisher?.trim() || null,
       publishedYear: dto.publishedYear ?? null,
       shelfLocation: dto.shelfLocation?.trim() || null,
+      donorName: dto.donorName?.trim().slice(0, 160) || null,
       description: dto.description?.trim() || null,
       isAvailable: dto.isAvailable ?? true,
     };
@@ -380,6 +381,9 @@ export class BooksService implements OnApplicationBootstrap {
     }
     if (dto.publishedYear !== undefined) {
       book.publishedYear = dto.publishedYear;
+    }
+    if (dto.donorName !== undefined) {
+      book.donorName = dto.donorName?.trim().slice(0, 160) || null;
     }
     if (dto.shelfLocation !== undefined) {
       book.shelfLocation = dto.shelfLocation ? dto.shelfLocation.trim() : null;
@@ -627,6 +631,14 @@ export class BooksService implements OnApplicationBootstrap {
     const callNoCol = isMalayalamFormatLayout
       ? 2
       : findCol('callno', 'callnumber');
+    const donorCol = findCol(
+      'donatedby',
+      'donatedbyoptional',
+      'donor',
+      'donorname',
+      'donator',
+      'donatorname',
+    );
     const shelfCol = isMalayalamFormatLayout
       ? 3
       : findCol('shelf', 'shelflocation', 'rack', 'location');
@@ -694,6 +706,7 @@ export class BooksService implements OnApplicationBootstrap {
       const bookCode = getVal(codeCol);
       const callNo = getVal(callNoCol);
       const shelfLocation = getVal(shelfCol);
+      const donorName = getVal(donorCol);
       const section = getVal(sectionCol);
       const genre = getVal(genreCol);
       const genreMalayalam = getVal(genreMalCol);
@@ -769,6 +782,7 @@ export class BooksService implements OnApplicationBootstrap {
         publisher: getVal(publisherCol) || null,
         publishedYear: parsedYear,
         shelfLocation: shelfLocation ? shelfLocation.slice(0, 120) : null,
+        donorName: donorName ? donorName.slice(0, 160) : null,
         description: getVal(descCol) || null,
         isAvailable,
       };
@@ -825,6 +839,11 @@ export class BooksService implements OnApplicationBootstrap {
           width: 32,
         },
         { header: 'വിഭാഗം (Category)', key: 'category', width: 26 },
+        {
+          header: 'സംഭാവന ചെയ്തയാൾ (Donated By – optional)',
+          key: 'donor',
+          width: 34,
+        },
       ];
       const head = sheet.getRow(1);
       head.font = { bold: true, color: { argb: 'FFFFFFFF' } };
@@ -845,6 +864,7 @@ export class BooksService implements OnApplicationBootstrap {
         authorEn: 'Vaikom Muhammed Basheer',
         authorMl: 'വൈക്കം മുഹമ്മദ് ബഷീർ',
         category: categories.find((c) => c.codeNumber === 1)?.nameMalayalam ?? '',
+        donor: 'പി. രാമചന്ദ്രൻ',
       });
       sheet.addRow({
         acc: 1631,
@@ -896,6 +916,7 @@ export class BooksService implements OnApplicationBootstrap {
         { header: 'Author Name', key: 'author', width: 28 },
         { header: 'Book Name', key: 'title', width: 34 },
         { header: 'Category', key: 'category', width: 26 },
+        { header: 'Donated By (optional)', key: 'donor', width: 28 },
       ];
       const head = sheet.getRow(1);
       head.font = { bold: true, color: { argb: 'FFFFFFFF' } };
@@ -914,6 +935,7 @@ export class BooksService implements OnApplicationBootstrap {
         author: 'R.K. Narayan',
         title: 'Malgudi Days',
         category: categories.find((c) => c.codeNumber === 10)?.name ?? '',
+        donor: 'Anitha Joseph',
       });
       sheet.addRow({
         acc: 1965,

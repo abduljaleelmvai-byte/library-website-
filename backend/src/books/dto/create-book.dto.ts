@@ -87,6 +87,10 @@ export class CreateBookDto {
 
   @IsOptional()
   @IsString()
+  donorName?: string;
+
+  @IsOptional()
+  @IsString()
   description?: string;
 
   @IsOptional()

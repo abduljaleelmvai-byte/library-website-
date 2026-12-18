@@ -90,6 +90,10 @@ export class UpdateBookDto {
 
   @IsOptional()
   @IsString()
+  donorName?: string | null;
+
+  @IsOptional()
+  @IsString()
   description?: string | null;
 
   @IsOptional()
