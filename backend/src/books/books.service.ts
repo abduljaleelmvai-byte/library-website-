@@ -17,6 +17,10 @@ import {
   normalizeMalayalamText,
   toPhoneticKey,
 } from './search-normalizer';
+import {
+  matchStandardCategoryNumber,
+  resolveBookCategoryNumber,
+} from '../categories/category-mapping';
 
 export interface ExcelImportResult {
   language: BookLanguage;
@@ -443,12 +447,19 @@ export class BooksService implements OnApplicationBootstrap {
     return header.toLowerCase().replace(/[^a-z0-9]/g, '');
   }
 
-  private async resolveOrCreateCategoryForImport(
-    rawCategory: string,
+  private async resolveCategoryForImport(
+    explicitCategory: string,
+    bookMeta: {
+      language: BookLanguage;
+      genreMalayalam?: string;
+      genre?: string;
+      section?: string;
+      originalCategory?: string;
+    },
     categoriesByNumber: Map<number, Category>,
     categoriesByName: Map<string, Category>,
   ): Promise<Category> {
-    const trimmed = rawCategory.trim();
+    const trimmed = explicitCategory.trim();
 
     if (trimmed) {
       const numericMatch = trimmed.match(/^(\d+)(?:\s*[-–.:)]\s*.*)?$/);
@@ -473,14 +484,18 @@ export class BooksService implements OnApplicationBootstrap {
       const byName =
         categoriesByName.get(trimmed.toLowerCase()) ||
         Array.from(categoriesByNumber.values()).find(
-          (c) =>
-            c.nameMalayalam === trimmed ||
-            (trimmed.length > 2 &&
-              (c.nameMalayalam === trimmed.split('/')[0].trim() ||
-                c.name.toLowerCase() === trimmed.split('/')[0].trim().toLowerCase())),
+          (c) => c.nameMalayalam === trimmed,
         );
       if (byName) {
         return byName;
+      }
+
+      const mappedNumber = matchStandardCategoryNumber(trimmed);
+      if (mappedNumber !== null) {
+        const standardCat = categoriesByNumber.get(mappedNumber);
+        if (standardCat) {
+          return standardCat;
+        }
       }
 
       const maxCode =
@@ -499,7 +514,17 @@ export class BooksService implements OnApplicationBootstrap {
       return created;
     }
 
-    // Blank category -> 17 General Knowledge (പൊതുവിജ്ഞാനം).
+    // Map Excel Genre / Section / Original Category onto the numbered categories
+    // (01-45) without creating duplicate categories for genre text variants.
+    const matchedNumber = resolveBookCategoryNumber(bookMeta);
+    if (matchedNumber !== null) {
+      const standardCat = categoriesByNumber.get(matchedNumber);
+      if (standardCat) {
+        return standardCat;
+      }
+    }
+
+    // Blank or unmapped category -> 17 General Knowledge (പൊതുവിജ്ഞാനം).
     const fallback =
       categoriesByNumber.get(17) ||
       Array.from(categoriesByNumber.values())[0] ||
@@ -734,15 +759,15 @@ export class BooksService implements OnApplicationBootstrap {
 
       const author = rawAuthorEn || rawAuthorMal || 'Unknown Author';
 
-      const rawCategoryForLookup =
-        getVal(catNumberCol) ||
-        genre ||
-        section ||
-        genreMalayalam ||
-        originalCategory;
-
-      const category = await this.resolveOrCreateCategoryForImport(
-        rawCategoryForLookup,
+      const category = await this.resolveCategoryForImport(
+        getVal(catNumberCol),
+        {
+          language,
+          genreMalayalam,
+          genre,
+          section,
+          originalCategory,
+        },
         categoriesByNumber,
         categoriesByName,
       );
