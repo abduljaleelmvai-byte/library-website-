@@ -21,6 +21,7 @@ import {
   matchStandardCategoryNumber,
   resolveBookCategoryNumber,
 } from '../categories/category-mapping';
+import { LIBRARY_CATEGORIES } from '../migrations/1700000007000-MultilingualCategories';
 
 export interface ExcelImportResult {
   language: BookLanguage;
@@ -447,6 +448,38 @@ export class BooksService implements OnApplicationBootstrap {
     return header.toLowerCase().replace(/[^a-z0-9]/g, '');
   }
 
+  private async getOrCreateCategoryByNumber(
+    codeNumber: number,
+    categoriesByNumber: Map<number, Category>,
+    categoriesByName: Map<string, Category>,
+  ): Promise<Category> {
+    const existing = categoriesByNumber.get(codeNumber);
+    if (existing) {
+      return existing;
+    }
+
+    const canonical = LIBRARY_CATEGORIES.find(([num]) => num === codeNumber);
+    const created = await this.categoriesRepo.save(
+      this.categoriesRepo.create(
+        canonical
+          ? {
+              codeNumber,
+              name: canonical[2],
+              nameMalayalam: canonical[1],
+              description: null,
+            }
+          : {
+              codeNumber,
+              name: `Category ${codeNumber}`,
+              description: 'Auto-created from Excel import',
+            },
+      ),
+    );
+    categoriesByNumber.set(created.codeNumber, created);
+    categoriesByName.set(created.name.toLowerCase(), created);
+    return created;
+  }
+
   private async resolveCategoryForImport(
     explicitCategory: string,
     bookMeta: {
@@ -464,21 +497,11 @@ export class BooksService implements OnApplicationBootstrap {
     if (trimmed) {
       const numericMatch = trimmed.match(/^(\d+)(?:\s*[-–.:)]\s*.*)?$/);
       if (numericMatch) {
-        const num = Number(numericMatch[1]);
-        const existing = categoriesByNumber.get(num);
-        if (existing) {
-          return existing;
-        }
-        const created = await this.categoriesRepo.save(
-          this.categoriesRepo.create({
-            codeNumber: num,
-            name: `Category ${num}`,
-            description: 'Auto-created from Excel import',
-          }),
+        return this.getOrCreateCategoryByNumber(
+          Number(numericMatch[1]),
+          categoriesByNumber,
+          categoriesByName,
         );
-        categoriesByNumber.set(created.codeNumber, created);
-        categoriesByName.set(created.name.toLowerCase(), created);
-        return created;
       }
 
       const byName =
@@ -492,10 +515,11 @@ export class BooksService implements OnApplicationBootstrap {
 
       const mappedNumber = matchStandardCategoryNumber(trimmed);
       if (mappedNumber !== null) {
-        const standardCat = categoriesByNumber.get(mappedNumber);
-        if (standardCat) {
-          return standardCat;
-        }
+        return this.getOrCreateCategoryByNumber(
+          mappedNumber,
+          categoriesByNumber,
+          categoriesByName,
+        );
       }
 
       const maxCode =
@@ -518,26 +542,19 @@ export class BooksService implements OnApplicationBootstrap {
     // (01-45) without creating duplicate categories for genre text variants.
     const matchedNumber = resolveBookCategoryNumber(bookMeta);
     if (matchedNumber !== null) {
-      const standardCat = categoriesByNumber.get(matchedNumber);
-      if (standardCat) {
-        return standardCat;
-      }
+      return this.getOrCreateCategoryByNumber(
+        matchedNumber,
+        categoriesByNumber,
+        categoriesByName,
+      );
     }
 
     // Blank or unmapped category -> 17 General Knowledge (പൊതുവിജ്ഞാനം).
-    const fallback =
-      categoriesByNumber.get(17) ||
-      Array.from(categoriesByNumber.values())[0] ||
-      (await this.categoriesRepo.save(
-        this.categoriesRepo.create({
-          codeNumber: 17,
-          name: 'General Knowledge',
-          description: 'Default category',
-        }),
-      ));
-    categoriesByNumber.set(fallback.codeNumber, fallback);
-    categoriesByName.set(fallback.name.toLowerCase(), fallback);
-    return fallback;
+    return this.getOrCreateCategoryByNumber(
+      17,
+      categoriesByNumber,
+      categoriesByName,
+    );
   }
 
   private pickBooksWorksheet(
