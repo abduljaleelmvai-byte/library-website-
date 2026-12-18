@@ -100,7 +100,10 @@ export class BooksService implements OnApplicationBootstrap {
               })
               .orWhere(`LOWER(book.title) LIKE :rawTerm${idx}`)
               .orWhere(`LOWER(book.author) LIKE :rawTerm${idx}`)
-              .orWhere(`LOWER(category.name) LIKE :rawTerm${idx}`);
+              .orWhere(`LOWER(category.name) LIKE :rawTerm${idx}`)
+              .orWhere(
+                `COALESCE(category.nameMalayalam, '') LIKE :rawTerm${idx}`,
+              );
 
             if (phoneticTerm) {
               sub.orWhere(
@@ -134,6 +137,106 @@ export class BooksService implements OnApplicationBootstrap {
       page,
       limit,
       totalPages,
+    };
+  }
+
+  /**
+   * Suggest existing author or title names (Manglish + Malayalam pairs)
+   * so a librarian can pick one while typing in either script.
+   */
+  async suggestNames(
+    field: 'author' | 'title',
+    q: string,
+    language: BookLanguage = BookLanguage.MALAYALAM,
+  ) {
+    const term = (q || '').trim();
+    if (term.length < 2) return [];
+
+    const en = field === 'author' ? 'book.author' : 'book.title';
+    const ml =
+      field === 'author' ? 'book.authorMalayalam' : 'book.titleMalayalam';
+    const rows: Array<{ en: string; ml: string | null }> = await this.booksRepo
+      .createQueryBuilder('book')
+      .select(`${en}`, 'en')
+      .addSelect(`${ml}`, 'ml')
+      .distinct(true)
+      .where('book.language = :lang', { lang: language })
+      .getRawMany();
+
+    const rawTerm = normalizeMalayalamText(term);
+    const phoneticTerm = toPhoneticKey(term);
+    const scored: Array<{ en: string; ml: string | null; score: number }> = [];
+    const seen = new Set<string>();
+    for (const row of rows) {
+      const key = `${(row.en || '').toLowerCase()}|${row.ml || ''}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const text = normalizeMalayalamText(`${row.en || ''} ${row.ml || ''}`);
+      const phon = `${toPhoneticKey(row.en || '')} ${toPhoneticKey(row.ml || '')}`;
+      let score = 0;
+      if (text.startsWith(rawTerm)) score = 3;
+      else if (text.includes(rawTerm)) score = 2;
+      else if (phoneticTerm && phon.includes(phoneticTerm)) score = 1;
+      if (score > 0) scored.push({ en: row.en, ml: row.ml, score });
+    }
+    return scored
+      .sort((a, b) => b.score - a.score || a.en.localeCompare(b.en))
+      .slice(0, 8)
+      .map(({ en: e, ml: m }) => ({ en: e, ml: m }));
+  }
+
+  /** Books currently marked Not Available (checked out). */
+  async getCheckedOut() {
+    const books = await this.booksRepo.find({
+      where: { isAvailable: false },
+      order: { bookCode: 'ASC' },
+    });
+    return books.map((b) => ({
+      id: b.id,
+      bookCode: b.bookCode,
+      title: b.title,
+      titleMalayalam: b.titleMalayalam,
+      language: b.language,
+    }));
+  }
+
+  /**
+   * The given book numbers become Not Available; every other book in the
+   * library becomes Available.
+   */
+  async setCheckedOut(numbers: string[]) {
+    const wanted = Array.from(
+      new Set(
+        numbers
+          .map((n) => String(n).trim().toUpperCase())
+          .filter((n) => n.length > 0),
+      ),
+    );
+    const key = `UPPER(TRIM(COALESCE("book_code", '')))`;
+
+    await this.booksRepo.manager.transaction(async (em) => {
+      await em.query(
+        `UPDATE "books" SET "is_available" = NOT (${key} = ANY($1::text[])), "updated_at" = now()
+         WHERE "is_available" IS DISTINCT FROM NOT (${key} = ANY($1::text[]))`,
+        [wanted],
+      );
+    });
+
+    const found: Array<{ code: string }> = await this.booksRepo.query(
+      `SELECT DISTINCT ${key} AS code FROM "books" WHERE ${key} = ANY($1::text[])`,
+      [wanted],
+    );
+    const foundSet = new Set(found.map((f) => f.code));
+    const checkedOutCount = await this.booksRepo.count({
+      where: { isAvailable: false },
+    });
+    const availableCount = await this.booksRepo.count({
+      where: { isAvailable: true },
+    });
+    return {
+      checkedOutCount,
+      availableCount,
+      notFound: wanted.filter((n) => !foundSet.has(n)),
     };
   }
 
@@ -344,9 +447,9 @@ export class BooksService implements OnApplicationBootstrap {
     const trimmed = rawCategory.trim();
 
     if (trimmed) {
-      const numericMatch = trimmed.match(/^\d+$/);
+      const numericMatch = trimmed.match(/^(\d+)(?:\s*[-–.:)]\s*.*)?$/);
       if (numericMatch) {
-        const num = Number(trimmed);
+        const num = Number(numericMatch[1]);
         const existing = categoriesByNumber.get(num);
         if (existing) {
           return existing;
@@ -363,7 +466,15 @@ export class BooksService implements OnApplicationBootstrap {
         return created;
       }
 
-      const byName = categoriesByName.get(trimmed.toLowerCase());
+      const byName =
+        categoriesByName.get(trimmed.toLowerCase()) ||
+        Array.from(categoriesByNumber.values()).find(
+          (c) =>
+            c.nameMalayalam === trimmed ||
+            (trimmed.length > 2 &&
+              (c.nameMalayalam === trimmed.split('/')[0].trim() ||
+                c.name.toLowerCase() === trimmed.split('/')[0].trim().toLowerCase())),
+        );
       if (byName) {
         return byName;
       }
@@ -384,13 +495,14 @@ export class BooksService implements OnApplicationBootstrap {
       return created;
     }
 
+    // Blank category -> 17 General Knowledge (പൊതുവിജ്ഞാനം).
     const fallback =
-      categoriesByNumber.get(10) ||
+      categoriesByNumber.get(17) ||
       Array.from(categoriesByNumber.values())[0] ||
       (await this.categoriesRepo.save(
         this.categoriesRepo.create({
-          codeNumber: 10,
-          name: 'General & Miscellaneous',
+          codeNumber: 17,
+          name: 'General Knowledge',
           description: 'Default category',
         }),
       ));
@@ -465,32 +577,49 @@ export class BooksService implements OnApplicationBootstrap {
     // Col 4: Author (English), Col 5: Author in Malayalam, Col 6: Title (English),
     // Col 7: Title in Malayalam, Col 8: Language, Col 9: Original Category,
     // Col 10: Genre - Malayalam, Col 11: Genre (English)
+    // The newer 7-column Malayalam template (Accession Number (Book No.),
+    // Shelf, Title, Title in Malayalam, Author, Author in Malayalam, Category)
+    // is read by header name below, so only the old layout is positional.
     const isMalayalamFormatLayout =
       language === BookLanguage.MALAYALAM &&
       (columnMap.has('accessionnumberbooknumber') ||
-        rawHeaders.some((h) => h.includes('Author in Malayalam')) ||
-        rawHeaders.some((h) => h.includes('Title in Malayalam')) ||
         columnMap.has('genreenglish'));
 
     // Detect English categorised format:
     // Accession No., Call No., Shelf, Author, Title, Language, Category (original), Section, Genre / Subject (Librarian), Librarian's Note
     const titleCol = isMalayalamFormatLayout
       ? 6
-      : findCol('title', 'bookname', 'booktitle', 'name');
+      : findCol(
+          'titleenglishmanglish',
+          'titleenglish',
+          'title',
+          'bookname',
+          'booktitle',
+          'name',
+        );
     const titleMalCol = isMalayalamFormatLayout
       ? 7
       : findCol('titlemalayalam', 'titleinmalayalam');
     const authorCol = isMalayalamFormatLayout
       ? 4
-      : findCol('author', 'authorname', 'writer');
+      : findCol(
+          'authorenglishmanglish',
+          'authorenglish',
+          'author',
+          'authorname',
+          'writer',
+        );
     const authorMalCol = isMalayalamFormatLayout
       ? 5
       : findCol('authormalayalam', 'authorinmalayalam');
     const codeCol = isMalayalamFormatLayout
       ? 1
       : findCol(
+          'accessionnumberbookno',
           'accessionno',
           'accessionnumberbooknumber',
+          'booknumber',
+          'bookno',
           'accessionnumber',
           'bookcode',
           'code',
@@ -672,98 +801,148 @@ export class BooksService implements OnApplicationBootstrap {
     const workbook = new ExcelJS.Workbook();
 
     if (language === BookLanguage.MALAYALAM) {
-      const sheet = workbook.addWorksheet('Sheet1');
+      // Only the fields a Malayalam book needs: Book No., Shelf,
+      // Title and Author (Manglish + Malayalam) and Category.
+      const categories = await this.categoriesRepo.find({
+        order: { codeNumber: 'ASC' },
+      });
+      const sheet = workbook.addWorksheet('Malayalam Books', {
+        views: [{ state: 'frozen', ySplit: 1 }],
+      });
       sheet.columns = [
-        { header: 'Accession Number/book number', key: 'acc', width: 26 },
-        { header: 'Call No.', key: 'callNo', width: 16 },
+        { header: 'Accession Number (Book No.)', key: 'acc', width: 26 },
         { header: 'Shelf', key: 'shelf', width: 10 },
-        { header: 'Author (English)', key: 'authorEn', width: 24 },
+        { header: 'Title (English / Manglish)', key: 'titleEn', width: 30 },
+        {
+          header: 'പുസ്തകത്തിന്റെ പേര് (Title in Malayalam)',
+          key: 'titleMl',
+          width: 36,
+        },
+        { header: 'Author (English / Manglish)', key: 'authorEn', width: 28 },
         {
           header: 'ഗ്രന്ഥകർത്താവ് (Author in Malayalam)',
           key: 'authorMl',
-          width: 30,
+          width: 32,
         },
-        { header: 'Title (English)', key: 'titleEn', width: 26 },
-        {
-          header: 'പുസ്തകത്തിൻ്റെ പേര് (Title in Malayalam)',
-          key: 'titleMl',
-          width: 34,
-        },
-        { header: 'Language', key: 'language', width: 12 },
-        { header: 'Category (original)', key: 'origCat', width: 18 },
-        {
-          header: 'സാഹിത്യവിഭാഗം (Genre - Malayalam)',
-          key: 'genreMl',
-          width: 28,
-        },
-        { header: 'Genre (English)', key: 'genreEn', width: 24 },
+        { header: 'വിഭാഗം (Category)', key: 'category', width: 26 },
       ];
-      sheet.getRow(1).font = { bold: true };
+      const head = sheet.getRow(1);
+      head.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      head.height = 22;
+      head.eachCell((cell) => {
+        cell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FF2E3192' },
+        };
+        cell.alignment = { vertical: 'middle', wrapText: true };
+      });
       sheet.addRow({
         acc: 449,
-        callNo: 'BAS/K 8M2.2',
         shelf: '13B',
-        authorEn: 'Vaikom Muhammed Basheer',
-        authorMl: 'വൈക്കം മുഹമ്മദ് ബഷീർ',
         titleEn: 'Kathabeejam',
         titleMl: 'കഥാബീജം',
-        language: 'Malayalam',
-        origCat: 'DRAMA',
-        genreMl: 'നാടകങ്ങൾ / തിരക്കഥകൾ',
-        genreEn: 'Plays & Screenplays',
+        authorEn: 'Vaikom Muhammed Basheer',
+        authorMl: 'വൈക്കം മുഹമ്മദ് ബഷീർ',
+        category: categories.find((c) => c.codeNumber === 1)?.nameMalayalam ?? '',
       });
       sheet.addRow({
         acc: 1631,
-        callNo: 'SRE/V 8M3',
         shelf: '8C',
-        authorEn: 'Sreeranjini Chevayur',
-        authorMl: 'ശ്രീരഞ്ജിനി ചേവായൂർ',
         titleEn: 'Veyilpakshikal Chirikkumpol',
         titleMl: 'വെയിൽപ്പക്ഷികൾ ചിരിക്കുമ്പോൾ',
-        language: 'Malayalam',
-        origCat: 'NOVEL',
-        genreMl: 'നോവലുകൾ',
-        genreEn: 'Novels',
+        authorEn: 'Sreeranjini Chevayur',
+        authorMl: 'ശ്രീരഞ്ജിനി ചേവായൂർ',
+        category: categories.find((c) => c.codeNumber === 2)?.nameMalayalam ?? '',
       });
-    } else {
-      const sheet = workbook.addWorksheet('English Books');
-      sheet.columns = [
-        { header: 'Accession No.', key: 'accession', width: 15 },
-        { header: 'Call No.', key: 'callNo', width: 16 },
-        { header: 'Shelf', key: 'shelf', width: 10 },
-        { header: 'Author', key: 'author', width: 24 },
-        { header: 'Title', key: 'title', width: 32 },
-        { header: 'Language', key: 'language', width: 12 },
-        { header: 'Category (original)', key: 'origCat', width: 18 },
-        { header: 'Section', key: 'section', width: 18 },
-        { header: 'Genre / Subject (Librarian)', key: 'genre', width: 28 },
-        { header: "Librarian's Note", key: 'note', width: 28 },
+
+      // Category list on its own sheet, used as a drop-down in column G.
+      const catSheet = workbook.addWorksheet('Categories');
+      catSheet.columns = [
+        { header: 'Category No.', key: 'no', width: 13 },
+        { header: 'മലയാളം (Malayalam)', key: 'ml', width: 26 },
+        { header: 'English', key: 'en', width: 26 },
       ];
-      sheet.getRow(1).font = { bold: true };
+      catSheet.getRow(1).font = { bold: true };
+      categories.forEach((c) =>
+        catSheet.addRow({
+          no: String(c.codeNumber).padStart(2, '0'),
+          ml: c.nameMalayalam || c.name,
+          en: c.name,
+        }),
+      );
+      if (categories.length > 0) {
+        const listRef = `Categories!$B$2:$B$${categories.length + 1}`;
+        for (let r = 2; r <= 1000; r++) {
+          sheet.getCell(`G${r}`).dataValidation = {
+            type: 'list',
+            allowBlank: true,
+            formulae: [listRef],
+            showErrorMessage: false,
+          };
+        }
+      }
+    } else {
+      // English books: Book No., Shelf, Author Name, Book Name, Category only.
+      const categories = await this.categoriesRepo.find({
+        order: { codeNumber: 'ASC' },
+      });
+      const sheet = workbook.addWorksheet('English Books', {
+        views: [{ state: 'frozen', ySplit: 1 }],
+      });
+      sheet.columns = [
+        { header: 'Accession Number (Book No.)', key: 'acc', width: 26 },
+        { header: 'Shelf', key: 'shelf', width: 10 },
+        { header: 'Author Name', key: 'author', width: 28 },
+        { header: 'Book Name', key: 'title', width: 34 },
+        { header: 'Category', key: 'category', width: 26 },
+      ];
+      const head = sheet.getRow(1);
+      head.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+      head.height = 22;
+      head.eachCell((cell) => {
+        cell.fill = {
+          type: 'pattern',
+          pattern: 'solid',
+          fgColor: { argb: 'FF2E3192' },
+        };
+        cell.alignment = { vertical: 'middle', wrapText: true };
+      });
       sheet.addRow({
-        accession: 1620,
-        callNo: 'NAR/M 823',
+        acc: 1620,
         shelf: '1B',
-        author: 'R.K. NARAYAN',
-        title: 'MALGUDI DAYS',
-        language: 'ENG',
-        origCat: 'NOVEL',
-        section: 'Literature',
-        genre: 'Short Stories',
-        note: 'Classic Indian short stories',
+        author: 'R.K. Narayan',
+        title: 'Malgudi Days',
+        category: categories.find((c) => c.codeNumber === 10)?.name ?? '',
       });
       sheet.addRow({
-        accession: 1965,
-        callNo: 'JAW/T 921E',
+        acc: 1965,
         shelf: '11D',
-        author: 'JAWAHARLAL NEHRU',
-        title: 'THE DISCOVERY OF INDIA',
-        language: 'ENG',
-        origCat: 'AUTOBIOGRAPHY',
-        section: 'Life Writing',
-        genre: 'Autobiography & Memoir',
-        note: '',
+        author: 'Jawaharlal Nehru',
+        title: 'The Discovery of India',
+        category: categories.find((c) => c.codeNumber === 21)?.name ?? '',
       });
+
+      const catSheet = workbook.addWorksheet('Categories');
+      catSheet.columns = [
+        { header: 'Category No.', key: 'no', width: 13 },
+        { header: 'Category', key: 'en', width: 30 },
+      ];
+      catSheet.getRow(1).font = { bold: true };
+      categories.forEach((c) =>
+        catSheet.addRow({ no: String(c.codeNumber).padStart(2, '0'), en: c.name }),
+      );
+      if (categories.length > 0) {
+        const listRef = `Categories!$B$2:$B$${categories.length + 1}`;
+        for (let r = 2; r <= 1000; r++) {
+          sheet.getCell(`E${r}`).dataValidation = {
+            type: 'list',
+            allowBlank: true,
+            formulae: [listRef],
+            showErrorMessage: false,
+          };
+        }
+      }
     }
 
     const arrayBuffer = await workbook.xlsx.writeBuffer();

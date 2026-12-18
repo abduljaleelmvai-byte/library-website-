@@ -17,20 +17,28 @@ export function Header() {
     <header className="site-header">
       <div className="container site-header-inner">
         <Link to="/" className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            ഗ
+          <span className="brand-mark brand-mark--logo">
+            <img src="/logos/irinas-library-logo.png" alt="Irina's Library logo" />
           </span>
           <span className="brand-text">
-            <strong>
-              {siteLang === 'ml'
-                ? 'DHOHSS · യൂണിറ്റ് 301'
-                : 'DHOHSS · NSS Unit 301'}
+            <strong className="brand-title">
+              <span className="brand-title__irina">Irina's</span>{' '}
+              <span className="visually-hidden">Library</span>
+              <span className="brand-title__library" aria-hidden="true">
+                {'Library'.split('').map((letter, i) => (
+                  <span key={i} className="brand-letter">
+                    {letter}
+                  </span>
+                ))}
+              </span>
             </strong>
-            <span>
-              {siteLang === 'ml'
-                ? 'അയൽക്കാർക്കായി പുസ്തകങ്ങൾ'
-                : 'Books for Our Neighbours'}
+            <span className="brand-sub">
+              <span className="brand-sub__school">DHOHSS</span>{' '}
+              <span className="brand-sub__place">Pookkarathara</span>
             </span>
+          </span>
+          <span className="brand-mark brand-mark--logo">
+            <img src="/logos/dhohss-crest.png" alt="DHOHSS (Darul Hidaya) crest" />
           </span>
         </Link>
 
@@ -59,6 +67,14 @@ export function Header() {
             </button>
           </div>
 
+          <Link
+            to="/reviews"
+            className={`btn btn-sm ${
+              location.pathname === '/reviews' ? 'btn-primary' : 'btn-outline'
+            }`}
+          >
+            {siteLang === 'ml' ? 'പുസ്തക നിരൂപണം' : 'Book Reviews'}
+          </Link>
           <Link
             to="/"
             className={`btn btn-sm ${

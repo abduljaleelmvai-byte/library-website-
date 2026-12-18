@@ -20,6 +20,7 @@ import { BooksService } from './books.service';
 import { CreateBookDto } from './dto/create-book.dto';
 import { UpdateBookDto } from './dto/update-book.dto';
 import { QueryBooksDto } from './dto/query-books.dto';
+import { SetCheckedOutDto } from './dto/set-checked-out.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { BookLanguage } from '../entities/book.entity';
 
@@ -30,6 +31,35 @@ export class BooksController {
   @Get()
   findAll(@Query() query: QueryBooksDto) {
     return this.booksService.findAll(query);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('suggest/:field')
+  suggest(
+    @Param('field') field: string,
+    @Query('q') q: string,
+    @Query('language') language?: string,
+  ) {
+    if (field !== 'author' && field !== 'title') {
+      throw new BadRequestException('field must be author or title');
+    }
+    const lang =
+      language?.toUpperCase() === BookLanguage.ENGLISH
+        ? BookLanguage.ENGLISH
+        : BookLanguage.MALAYALAM;
+    return this.booksService.suggestNames(field, q, lang);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Get('checked-out')
+  getCheckedOut() {
+    return this.booksService.getCheckedOut();
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @Post('checked-out')
+  setCheckedOut(@Body() dto: SetCheckedOutDto) {
+    return this.booksService.setCheckedOut(dto.numbers);
   }
 
   @Get('template/:language')

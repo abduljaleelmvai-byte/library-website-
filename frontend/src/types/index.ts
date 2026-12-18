@@ -6,6 +6,8 @@ export interface User {
   email: string;
   role: UserRole;
   isActive: boolean;
+  /** May upload Book Review videos (Super Admins always may). */
+  canUploadVideos?: boolean;
   createdAt?: string;
 }
 
@@ -13,6 +15,7 @@ export interface Category {
   id: string;
   codeNumber: number;
   name: string;
+  nameMalayalam?: string | null;
   description: string | null;
 }
 
@@ -117,6 +120,7 @@ export interface LibraryAnalytics {
     id: string;
     codeNumber: number;
     name: string;
+    nameMalayalam?: string | null;
     total: number;
     available: number;
     unavailable: number;

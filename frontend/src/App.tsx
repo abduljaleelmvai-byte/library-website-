@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { Header } from './components/Header';
 import { PublicLibraryPage } from './pages/PublicLibraryPage';
+import { BookReviewsPage } from './pages/BookReviewsPage';
 import { LoginPage } from './pages/LoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 
@@ -22,14 +23,30 @@ function ProtectedAdminRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+const QUOTE_EN = {
+  text: 'A reader lives a thousand lives before he dies. The man who never reads lives only one.',
+  by: 'George R. R. Martin',
+};
+const QUOTE_ML = {
+  text: 'വായിച്ചാലും വളരും, വായിച്ചില്ലെങ്കിലും വളരും. വായിച്ചാൽ വിളയും, വായിച്ചില്ലെങ്കിൽ വളയും.',
+  by: 'കുഞ്ഞുണ്ണി മാഷ്',
+};
+
+function FooterQuote({ quote, lang }: { quote: typeof QUOTE_EN; lang: string }) {
+  return (
+    <figure className="footer-quote" lang={lang}>
+      <blockquote>“{quote.text}”</blockquote>
+      <figcaption>— {quote.by}</figcaption>
+    </figure>
+  );
+}
+
 function Footer() {
-  const { pick } = useLanguage();
+  const { siteLang } = useLanguage();
   return (
     <footer className="site-footer">
-      {pick(
-        'Our Mission · DHOHSS · NSS Unit 301 — Providing Malayalam & English Library Books for Our Neighbours',
-        'ഞങ്ങളുടെ ലക്ഷ്യം · DHOHSS · NSS യൂണിറ്റ് 301 — അയൽക്കാർക്കായി മലയാളം & ഇംഗ്ലീഷ് ലൈബ്രറി പുസ്തകങ്ങൾ',
-      )}
+      {siteLang !== 'en' && <FooterQuote quote={QUOTE_ML} lang="ml" />}
+      {siteLang !== 'ml' && <FooterQuote quote={QUOTE_EN} lang="en" />}
     </footer>
   );
 }
@@ -44,6 +61,7 @@ export function App() {
           <Routes>
             <Route path="/" element={<PublicLibraryPage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/reviews" element={<BookReviewsPage />} />
             <Route
               path="/admin"
               element={

@@ -47,6 +47,7 @@ export class AuthService {
         email: user.email,
         role: user.role,
         isActive: user.isActive,
+        canUploadVideos: user.canUploadVideos,
       },
     };
   }

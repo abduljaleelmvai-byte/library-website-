@@ -15,12 +15,21 @@ import {
 import { BookFormModal } from '../components/BookFormModal';
 import { ModalDialog } from '../components/ModalDialog';
 import { Pagination } from '../components/Pagination';
+import { NewArrivalsAdmin } from '../components/NewArrivalsAdmin';
+import { ReviewVideosAdmin } from '../components/ReviewVideosAdmin';
+import { DonationsAdmin } from '../components/DonationsAdmin';
+import { CheckedOutAdmin } from '../components/CheckedOutAdmin';
+import { catName as categoryName, catNo } from '../categoryLabel';
 
 type AdminTab =
   | 'enquiries'
   | 'palliative'
   | 'books'
+  | 'checkedOut'
   | 'categories'
+  | 'newArrivals'
+  | 'reviewVideos'
+  | 'donations'
   | 'analytics'
   | 'users';
 
@@ -40,6 +49,19 @@ export function AdminDashboardPage({
 }) {
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
+  const [newArrivalsCount, setNewArrivalsCount] = useState<number | null>(null);
+  const [reviewVideosCount, setReviewVideosCount] = useState<number | null>(null);
+  const [newDonationsCount, setNewDonationsCount] = useState<number | null>(null);
+
+  // Counts for the New Arrivals / Review Videos / Donations tab labels
+  useEffect(() => {
+    api.get<unknown[]>('/new-arrivals').then((l) => setNewArrivalsCount(l.length)).catch(() => {});
+    api.get<unknown[]>('/book-reviews').then((l) => setReviewVideosCount(l.length)).catch(() => {});
+    api
+      .get<{ status: string }[]>('/donations')
+      .then((l) => setNewDonationsCount(l.filter((d) => d.status === 'NEW').length))
+      .catch(() => {});
+  }, []);
   const [analytics, setAnalytics] = useState<LibraryAnalytics | null>(null);
   const [allEnquiries, setAllEnquiries] = useState<Enquiry[]>([]);
   const [distQuery, setDistQuery] = useState('');
@@ -95,6 +117,15 @@ export function AdminDashboardPage({
   const [catNumber, setCatNumber] = useState('');
   const [catName, setCatName] = useState('');
   const [catDesc, setCatDesc] = useState('');
+  const [catNameMl, setCatNameMl] = useState('');
+
+  const resetCategoryForm = () => {
+    setEditingCat(null);
+    setCatNumber('');
+    setCatName('');
+    setCatNameMl('');
+    setCatDesc('');
+  };
   const [editingCat, setEditingCat] = useState<Category | null>(null);
 
   // Users state (Super Admin only)
@@ -103,6 +134,16 @@ export function AdminDashboardPage({
   const [newUserEmail, setNewUserEmail] = useState('');
   const [newUserPassword, setNewUserPassword] = useState('');
   const [newUserRole, setNewUserRole] = useState<UserRole>('ADMIN');
+  const [newUserCanVideo, setNewUserCanVideo] = useState(false);
+
+  const [checkedOutCount, setCheckedOutCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    api
+      .get<unknown[]>('/books/checked-out')
+      .then((rows) => setCheckedOutCount(rows.length))
+      .catch(() => {});
+  }, []);
 
   const notify = (type: 'success' | 'error', text: string) => {
     setFeedback({ type, text });
@@ -310,19 +351,17 @@ export function AdminDashboardPage({
       const payload = {
         codeNumber: Number(catNumber),
         name: catName.trim(),
+        nameMalayalam: catNameMl.trim(),
         description: catDesc.trim() || undefined,
       };
       if (editingCat) {
         await api.patch(`/categories/${editingCat.id}`, payload);
-        notify('success', `Updated Category #${payload.codeNumber}.`);
+        notify('success', `Updated Category ${catNo(payload.codeNumber)}.`);
       } else {
         await api.post('/categories', payload);
-        notify('success', `Created Category #${payload.codeNumber}.`);
+        notify('success', `Created Category ${catNo(payload.codeNumber)}.`);
       }
-      setCatNumber('');
-      setCatName('');
-      setCatDesc('');
-      setEditingCat(null);
+      resetCategoryForm();
       await loadCategories();
     } catch (err) {
       notify('error', (err as Error).message);
@@ -330,12 +369,16 @@ export function AdminDashboardPage({
   };
 
   const handleDeleteCategory = async (cat: Category) => {
-    if (!window.confirm(`Delete Category #${cat.codeNumber} (${cat.name})?`)) {
+    if (
+      !window.confirm(
+        `Delete Category ${catNo(cat.codeNumber)} (${categoryName(cat, 'both')})?`,
+      )
+    ) {
       return;
     }
     try {
       await api.delete(`/categories/${cat.id}`);
-      notify('success', `Deleted Category #${cat.codeNumber}.`);
+      notify('success', `Deleted Category ${catNo(cat.codeNumber)}.`);
       await loadCategories();
     } catch (err) {
       notify('error', (err as Error).message);
@@ -351,12 +394,31 @@ export function AdminDashboardPage({
         email: newUserEmail.trim(),
         password: newUserPassword,
         role: newUserRole,
+        canUploadVideos: newUserCanVideo,
       });
       notify('success', `Created user account for ${newUserEmail.trim()}.`);
       setNewUserName('');
       setNewUserEmail('');
       setNewUserPassword('');
       setNewUserRole('ADMIN');
+      setNewUserCanVideo(false);
+      await loadUsers();
+    } catch (err) {
+      notify('error', (err as Error).message);
+    }
+  };
+
+  const handleToggleVideoPermission = async (target: User) => {
+    try {
+      await api.patch(`/users/${target.id}`, {
+        canUploadVideos: !target.canUploadVideos,
+      });
+      notify(
+        'success',
+        target.canUploadVideos
+          ? `${target.name} can no longer upload review videos.`
+          : `${target.name} can now upload review videos.`,
+      );
       await loadUsers();
     } catch (err) {
       notify('error', (err as Error).message);
@@ -459,7 +521,7 @@ export function AdminDashboardPage({
       const dateTag = new Date().toISOString().slice(0, 10);
       await api.downloadBlob(
         `/enquiries/analytics/export?${params.toString()}`,
-        `dhohss-nss-301-analytics-${dateTag}.xlsx`,
+        `dhohss-nss-analytics-${dateTag}.xlsx`,
       );
       notify('success', 'Exported Analytics Excel report (.xlsx).');
     } catch (err) {
@@ -507,7 +569,7 @@ export function AdminDashboardPage({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `dhohss-nss-301-distribution-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `dhohss-nss-distribution-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -805,6 +867,42 @@ export function AdminDashboardPage({
           type="button"
           role="tab"
           className="tab-btn"
+          aria-selected={activeTab === 'newArrivals'}
+          onClick={() => setActiveTab('newArrivals')}
+        >
+          New Arrivals{newArrivalsCount !== null ? ` (${newArrivalsCount})` : ''}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className="tab-btn"
+          aria-selected={activeTab === 'reviewVideos'}
+          onClick={() => setActiveTab('reviewVideos')}
+        >
+          Review Videos{reviewVideosCount !== null ? ` (${reviewVideosCount})` : ''}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className="tab-btn"
+          aria-selected={activeTab === 'checkedOut'}
+          onClick={() => setActiveTab('checkedOut')}
+        >
+          Checked-Out Books{checkedOutCount !== null ? ` (${checkedOutCount})` : ''}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className="tab-btn"
+          aria-selected={activeTab === 'donations'}
+          onClick={() => setActiveTab('donations')}
+        >
+          Book Donations{newDonationsCount !== null ? ` (${newDonationsCount} New)` : ''}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className="tab-btn"
           aria-selected={activeTab === 'analytics'}
           onClick={() => {
             setActiveTab('analytics');
@@ -840,9 +938,10 @@ export function AdminDashboardPage({
             <div className="excel-card">
               <h3>1. Upload Malayalam Books Excel</h3>
               <p className="field-hint">
-                Matches your Malayalam workbook format: Accession No., Call No.,
-                Shelf, Author (English &amp; മലയാളം), Title (English &amp;
-                മലയാളം), Language, Category, Genre (മലയാളം &amp; English).
+                Only 7 columns: Book No. (Accession Number), Shelf, Title
+                (English / Manglish &amp; മലയാളം), Author (English / Manglish
+                &amp; മലയാളം) and Category (pick from the drop-down). Download
+                the Sample Template, fill it in and upload it here.
               </p>
               <div className="field">
                 <label htmlFor="excel-malayalam">Select Malayalam .xlsx</label>
@@ -888,9 +987,9 @@ export function AdminDashboardPage({
             <div className="excel-card">
               <h3>2. Upload English Books Excel</h3>
               <p className="field-hint">
-                Matches your English categorised workbook format: Accession No.,
-                Call No., Shelf, Author, Title, Language, Category (original),
-                Section, Genre / Subject (Librarian), Librarian&apos;s Note.
+                Only 5 columns: Book No. (Accession Number), Shelf, Author
+                Name, Book Name and Category (pick from the drop-down).
+                Download the Sample Template, fill it in and upload it here.
               </p>
               <div className="field">
                 <label htmlFor="excel-english">Select English .xlsx</label>
@@ -1068,7 +1167,8 @@ export function AdminDashboardPage({
                         </span>
                       </td>
                       <td data-label="Category">
-                        #{book.category?.codeNumber} — {book.category?.name}
+                        {catNo(book.category?.codeNumber)} —{' '}
+                        {categoryName(book.category, 'both')}
                       </td>
                       <td data-label="Code / Shelf">
                         <div>{book.bookCode || '—'}</div>
@@ -1143,19 +1243,40 @@ export function AdminDashboardPage({
       )}
 
       {/* TAB 3: NUMBERED CATEGORIES */}
+      {activeTab === 'reviewVideos' && (
+        <ReviewVideosAdmin
+          notify={notify}
+          onCountChange={setReviewVideosCount}
+          canUpload={user?.role === 'SUPER_ADMIN' || Boolean(user?.canUploadVideos)}
+        />
+      )}
+
+      {activeTab === 'checkedOut' && (
+        <CheckedOutAdmin notify={notify} onCountChange={setCheckedOutCount} />
+      )}
+
+      {activeTab === 'donations' && (
+        <DonationsAdmin notify={notify} onNewCountChange={setNewDonationsCount} />
+      )}
+
+      {/* TAB: NEW ARRIVALS COVER PAGES */}
+      {activeTab === 'newArrivals' && (
+        <NewArrivalsAdmin notify={notify} onCountChange={setNewArrivalsCount} />
+      )}
+
       {activeTab === 'categories' && (
         <section aria-label="Numbered categories">
           <div className="panel-card">
             <h2>
               {editingCat
-                ? `Edit Category #${editingCat.codeNumber}`
+                ? `Edit Category ${catNo(editingCat.codeNumber)}`
                 : 'Add Numbered Category'}
             </h2>
             <form
               onSubmit={handleSaveCategory}
               style={{
                 display: 'grid',
-                gridTemplateColumns: '150px 1fr 1.5fr auto',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
                 gap: '0.85rem',
                 alignItems: 'end',
               }}
@@ -1169,18 +1290,29 @@ export function AdminDashboardPage({
                   required
                   value={catNumber}
                   onChange={(e) => setCatNumber(e.target.value)}
-                  placeholder="e.g. 11"
+                  placeholder="e.g. 46"
                 />
               </div>
               <div className="field" style={{ marginBottom: 0 }}>
-                <label htmlFor="cat-name">Category Name</label>
+                <label htmlFor="cat-name-ml">മലയാളം (Malayalam)</label>
+                <input
+                  id="cat-name-ml"
+                  type="text"
+                  lang="ml"
+                  value={catNameMl}
+                  onChange={(e) => setCatNameMl(e.target.value)}
+                  placeholder="e.g. നോവലുകൾ"
+                />
+              </div>
+              <div className="field" style={{ marginBottom: 0 }}>
+                <label htmlFor="cat-name">English</label>
                 <input
                   id="cat-name"
                   type="text"
                   required
                   value={catName}
                   onChange={(e) => setCatName(e.target.value)}
-                  placeholder="e.g. Malayalam Classics"
+                  placeholder="e.g. Novels"
                 />
               </div>
               <div className="field" style={{ marginBottom: 0 }}>
@@ -1201,12 +1333,7 @@ export function AdminDashboardPage({
                   <button
                     type="button"
                     className="btn btn-outline"
-                    onClick={() => {
-                      setEditingCat(null);
-                      setCatNumber('');
-                      setCatName('');
-                      setCatDesc('');
-                    }}
+                    onClick={resetCategoryForm}
                   >
                     Cancel
                   </button>
@@ -1228,7 +1355,8 @@ export function AdminDashboardPage({
               <thead>
                 <tr>
                   <th>Number</th>
-                  <th>Name</th>
+                  <th>മലയാളം</th>
+                  <th>English</th>
                   <th>Description</th>
                   <th>Actions</th>
                 </tr>
@@ -1236,8 +1364,11 @@ export function AdminDashboardPage({
               <tbody>
                 {categories.map((cat) => (
                   <tr key={cat.id}>
-                    <th>#{cat.codeNumber}</th>
-                    <td data-label="Name">{cat.name}</td>
+                    <th>{catNo(cat.codeNumber)}</th>
+                    <td data-label="മലയാളം" lang="ml">
+                      {cat.nameMalayalam || '—'}
+                    </td>
+                    <td data-label="English">{cat.name}</td>
                     <td data-label="Description">{cat.description || '—'}</td>
                     <td data-label="Actions">
                       <div className="row-actions">
@@ -1248,6 +1379,7 @@ export function AdminDashboardPage({
                             setEditingCat(cat);
                             setCatNumber(String(cat.codeNumber));
                             setCatName(cat.name);
+                            setCatNameMl(cat.nameMalayalam || '');
                             setCatDesc(cat.description || '');
                           }}
                         >
@@ -1285,7 +1417,7 @@ export function AdminDashboardPage({
             >
               <div>
                 <h2 style={{ marginBottom: '0.25rem' }}>
-                  DHOHSS NSS Unit 301 — Library Analytics
+                  DHOHSS NSS — Library Analytics
                 </h2>
                 <p className="field-hint" style={{ margin: 0 }}>
                   Live overview of book inventory, language split, enquiry
@@ -1586,8 +1718,8 @@ export function AdminDashboardPage({
                   <tbody>
                     {analytics.categoryBreakdown.map((cat) => (
                       <tr key={cat.id}>
-                        <th>#{cat.codeNumber}</th>
-                        <td data-label="Name">{cat.name}</td>
+                        <th>{catNo(cat.codeNumber)}</th>
+                        <td data-label="Name">{categoryName(cat, 'both')}</td>
                         <td data-label="Total">{cat.total}</td>
                         <td data-label="Available">{cat.available}</td>
                         <td data-label="Not Available">{cat.unavailable}</td>
@@ -1936,6 +2068,15 @@ export function AdminDashboardPage({
                   <option value="SUPER_ADMIN">Super Admin</option>
                 </select>
               </div>
+              <label className="perm-check" style={{ marginBottom: 0 }}>
+                <input
+                  type="checkbox"
+                  checked={newUserRole === 'SUPER_ADMIN' || newUserCanVideo}
+                  disabled={newUserRole === 'SUPER_ADMIN'}
+                  onChange={(e) => setNewUserCanVideo(e.target.checked)}
+                />
+                <span>Can upload Book Review videos</span>
+              </label>
               <button type="submit" className="btn btn-primary">
                 Create User
               </button>
@@ -1958,6 +2099,7 @@ export function AdminDashboardPage({
                   <th>Email</th>
                   <th>Role</th>
                   <th>Status</th>
+                  <th>Review Videos</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -1975,6 +2117,20 @@ export function AdminDashboardPage({
                       >
                         {u.isActive ? 'Active' : 'Disabled'}
                       </span>
+                    </td>
+                    <td data-label="Review Videos">
+                      {u.role === 'SUPER_ADMIN' ? (
+                        <span className="badge badge-available">Always allowed</span>
+                      ) : (
+                        <label className="perm-check">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(u.canUploadVideos)}
+                            onChange={() => handleToggleVideoPermission(u)}
+                          />
+                          <span>{u.canUploadVideos ? 'Can upload' : 'Not allowed'}</span>
+                        </label>
+                      )}
                     </td>
                     <td data-label="Actions">
                       {u.id !== user.id ? (

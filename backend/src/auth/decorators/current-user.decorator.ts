@@ -5,6 +5,7 @@ export interface AuthUser {
   email: string;
   name: string;
   role: string;
+  canUploadVideos?: boolean;
 }
 
 export const CurrentUser = createParamDecorator(

@@ -2,6 +2,44 @@ import React, { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { Book, BookLanguage, Category } from '../types';
 import { ModalDialog } from './ModalDialog';
+import { catName, catNo } from '../categoryLabel';
+
+interface NameSuggestion {
+  en: string;
+  ml: string | null;
+}
+
+type SuggestField = 'title' | 'author';
+
+function SuggestList({
+  items,
+  onPick,
+}: {
+  items: NameSuggestion[];
+  onPick: (item: NameSuggestion) => void;
+}) {
+  if (items.length === 0) return null;
+  return (
+    <ul className="name-suggest" role="listbox" aria-label="Existing names">
+      {items.map((item) => (
+        <li key={`${item.en}|${item.ml ?? ''}`} role="option" aria-selected="false">
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => onPick(item)}
+          >
+            {item.ml && (
+              <span className="name-suggest__ml" lang="ml">
+                {item.ml}
+              </span>
+            )}
+            <span className="name-suggest__en">{item.en}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 interface BookFormModalProps {
   open: boolean;
@@ -33,10 +71,77 @@ export function BookFormModal({
   const [isAvailable, setIsAvailable] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [suggestField, setSuggestField] = useState<SuggestField | null>(null);
+  const [suggestQuery, setSuggestQuery] = useState('');
+  const [suggestSource, setSuggestSource] = useState('');
+  const [suggestions, setSuggestions] = useState<NameSuggestion[]>([]);
+
+  const isMalayalam = language === 'MALAYALAM';
+
+  // Look up existing authors / titles (Malayalam or Manglish) while typing.
+  useEffect(() => {
+    if (!open || !suggestField || suggestQuery.trim().length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      api
+        .get<NameSuggestion[]>(
+          `/books/suggest/${suggestField}?language=${language}&q=${encodeURIComponent(suggestQuery.trim())}`,
+        )
+        .then((items) => {
+          if (!cancelled) setSuggestions(items);
+        })
+        .catch(() => {
+          if (!cancelled) setSuggestions([]);
+        });
+    }, 250);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [open, language, suggestField, suggestQuery]);
+
+  const startSuggest = (
+    field: SuggestField,
+    value: string,
+    source: string = field,
+  ) => {
+    setSuggestField(field);
+    setSuggestSource(source);
+    setSuggestQuery(value);
+  };
+
+  const stopSuggest = () => {
+    setSuggestField(null);
+    setSuggestions([]);
+  };
+
+  const pickSuggestion = (field: SuggestField, item: NameSuggestion) => {
+    if (field === 'title') {
+      setTitle(item.en);
+      if (item.ml) setTitleMalayalam(item.ml);
+    } else {
+      setAuthor(item.en);
+      if (item.ml) setAuthorMalayalam(item.ml);
+    }
+    stopSuggest();
+  };
+
+  const suggestFor = (field: SuggestField) =>
+    suggestField === field ? (
+      <SuggestList
+        items={suggestions}
+        onPick={(item) => pickSuggestion(field, item)}
+      />
+    ) : null;
 
   useEffect(() => {
     if (!open) return;
     setError('');
+    setSuggestField(null);
+    setSuggestions([]);
 
     if (editingBook) {
       setBookCode(editingBook.bookCode || '');
@@ -84,6 +189,29 @@ export function BookFormModal({
     const parsedCatNum = Number(categoryNumber);
     if (!Number.isInteger(parsedCatNum) || parsedCatNum < 1) {
       setError('Please enter a valid Category Number.');
+      return;
+    }
+
+    const required: Array<[string, string]> = isMalayalam
+      ? [
+          [bookCode, 'Book No. (Accession Number)'],
+          [shelfLocation, 'Shelf'],
+          [title, 'Title (English / Manglish)'],
+          [titleMalayalam, 'Title in Malayalam'],
+          [author, 'Author (English / Manglish)'],
+          [authorMalayalam, 'Author in Malayalam'],
+        ]
+      : [
+          [bookCode, 'Book No. (Accession Number)'],
+          [shelfLocation, 'Shelf'],
+          [author, 'Author Name'],
+          [title, 'Book Name'],
+        ];
+    const missing = required
+      .filter(([v]) => !v.trim())
+      .map(([, label]) => label);
+    if (missing.length > 0) {
+      setError(`Please fill in: ${missing.join(', ')}.`);
       return;
     }
 
@@ -146,13 +274,13 @@ export function BookFormModal({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
+            gridTemplateColumns: isMalayalam ? '1fr 1fr' : '1fr',
             gap: '0.85rem',
           }}
         >
           <div className="field">
             <label htmlFor="book-title">
-              Title (English / Transliterated){' '}
+              {isMalayalam ? 'Title (English / Manglish)' : 'Book Name'}{' '}
               <span aria-hidden="true">*</span>
             </label>
             <input
@@ -161,60 +289,96 @@ export function BookFormModal({
               type="text"
               required
               autoFocus
+              autoComplete="off"
               value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Kathabeejam / Malgudi Days"
+              onChange={(e) => {
+                setTitle(e.target.value);
+                startSuggest('title', e.target.value);
+              }}
+              onBlur={stopSuggest}
+              placeholder={
+                isMalayalam ? 'e.g. Kathabeejam' : 'e.g. Malgudi Days'
+              }
             />
+            {suggestSource === 'title' && suggestFor('title')}
           </div>
 
+          {isMalayalam && (
           <div className="field">
-            <label htmlFor="book-title-ml">Title in Malayalam (Optional)</label>
+            <label htmlFor="book-title-ml">
+              പുസ്തകത്തിന്റെ പേര് (Malayalam){' '}
+              <span aria-hidden="true">*</span>
+            </label>
             <input
               id="book-title-ml"
               name="titleMalayalam"
               type="text"
+              lang="ml"
+              autoComplete="off"
               value={titleMalayalam}
-              onChange={(e) => setTitleMalayalam(e.target.value)}
+              onChange={(e) => {
+                setTitleMalayalam(e.target.value);
+                startSuggest('title', e.target.value, 'titleMl');
+              }}
+              onBlur={stopSuggest}
               placeholder="e.g. കഥാബീജം"
             />
+            {suggestSource === 'titleMl' && suggestFor('title')}
           </div>
+          )}
         </div>
 
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
+            gridTemplateColumns: isMalayalam ? '1fr 1fr' : '1fr',
             gap: '0.85rem',
           }}
         >
           <div className="field">
             <label htmlFor="book-author">
-              Author (English) <span aria-hidden="true">*</span>
+              {isMalayalam ? 'Author (English / Manglish)' : 'Author Name'}{' '}
+              <span aria-hidden="true">*</span>
             </label>
             <input
               id="book-author"
               name="author"
               type="text"
               required
+              autoComplete="off"
               value={author}
-              onChange={(e) => setAuthor(e.target.value)}
-              placeholder="Author name"
+              onChange={(e) => {
+                setAuthor(e.target.value);
+                startSuggest('author', e.target.value);
+              }}
+              onBlur={stopSuggest}
+              placeholder={isMalayalam ? 'e.g. Vaikom Muhammed Basheer' : 'e.g. R.K. Narayan'}
             />
+            {suggestSource === 'author' && suggestFor('author')}
           </div>
 
+          {isMalayalam && (
           <div className="field">
             <label htmlFor="book-author-ml">
-              Author in Malayalam (Optional)
+              ഗ്രന്ഥകർത്താവ് (Malayalam) <span aria-hidden="true">*</span>
             </label>
             <input
               id="book-author-ml"
               name="authorMalayalam"
               type="text"
+              lang="ml"
+              autoComplete="off"
               value={authorMalayalam}
-              onChange={(e) => setAuthorMalayalam(e.target.value)}
+              onChange={(e) => {
+                setAuthorMalayalam(e.target.value);
+                startSuggest('author', e.target.value, 'authorMl');
+              }}
+              onBlur={stopSuggest}
               placeholder="e.g. വൈക്കം മുഹമ്മദ് ബഷീർ"
             />
+            {suggestSource === 'authorMl' && suggestFor('author')}
           </div>
+          )}
         </div>
 
         <div
@@ -240,7 +404,9 @@ export function BookFormModal({
           </div>
 
           <div className="field">
-            <label htmlFor="book-code">Accession No.</label>
+            <label htmlFor="book-code">
+              Book No. (Accession) <span aria-hidden="true">*</span>
+            </label>
             <input
               id="book-code"
               name="bookCode"
@@ -252,14 +418,16 @@ export function BookFormModal({
           </div>
 
           <div className="field">
-            <label htmlFor="book-callno">Call No.</label>
+            <label htmlFor="book-shelf">
+              Shelf <span aria-hidden="true">*</span>
+            </label>
             <input
-              id="book-callno"
-              name="callNo"
+              id="book-shelf"
+              name="shelfLocation"
               type="text"
-              value={callNo}
-              onChange={(e) => setCallNo(e.target.value)}
-              placeholder="e.g. BAS/K 8M2.2"
+              value={shelfLocation}
+              onChange={(e) => setShelfLocation(e.target.value)}
+              placeholder="e.g. 13B"
             />
           </div>
         </div>
@@ -295,71 +463,16 @@ export function BookFormModal({
             >
               {!matchedCategory && (
                 <option value="">
-                  No category matches #{categoryNumber || '?'}
+                  No category matches {categoryNumber || '?'}
                 </option>
               )}
               {categories.map((cat) => (
                 <option key={cat.id} value={String(cat.codeNumber)}>
-                  #{cat.codeNumber} — {cat.name}
+                  {catNo(cat.codeNumber)} — {catName(cat, 'both')}
                 </option>
               ))}
             </select>
           </div>
-        </div>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr 1fr',
-            gap: '0.85rem',
-          }}
-        >
-          <div className="field">
-            <label htmlFor="book-shelf">Shelf</label>
-            <input
-              id="book-shelf"
-              name="shelfLocation"
-              type="text"
-              value={shelfLocation}
-              onChange={(e) => setShelfLocation(e.target.value)}
-              placeholder="e.g. 13B"
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="book-section">Section</label>
-            <input
-              id="book-section"
-              name="section"
-              type="text"
-              value={section}
-              onChange={(e) => setSection(e.target.value)}
-              placeholder="e.g. Fiction"
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="book-genre">Genre / Subject</label>
-            <input
-              id="book-genre"
-              name="genre"
-              type="text"
-              value={genre}
-              onChange={(e) => setGenre(e.target.value)}
-              placeholder="e.g. Short Stories"
-            />
-          </div>
-        </div>
-
-        <div className="field">
-          <label htmlFor="book-description">Librarian&apos;s Note</label>
-          <textarea
-            id="book-description"
-            name="description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Optional librarian note or summary"
-          />
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

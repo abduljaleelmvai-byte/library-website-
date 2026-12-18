@@ -3,7 +3,7 @@ import { useLanguage } from '../context/LanguageContext';
 
 const MESSAGES_EN = [
   'Namaste! Pick a book from our shelves.',
-  'DHOHSS NSS Unit 301 — books for our neighbours!',
+  'Books for everyone!',
   'No login needed — just click Enquiry!',
   'Palliative care requests get priority listing!',
   'Approved books are brought by an NSS volunteer!',
@@ -11,7 +11,7 @@ const MESSAGES_EN = [
 
 const MESSAGES_ML = [
   'നമസ്തേ! ഇഷ്ടമുള്ള പുസ്തകം തിരഞ്ഞെടുക്കൂ.',
-  'DHOHSS NSS Unit 301 — അയൽക്കാർക്കായി പുസ്തകങ്ങൾ!',
+  'എല്ലാവർക്കും പുസ്തകങ്ങൾ!',
   'ലോഗിൻ വേണ്ട — Enquiry അമർത്തൂ!',
   'പാലിയേറ്റീവ് അപേക്ഷകൾക്ക് പ്രത്യേക പരിഗണന!',
   'NSS വൊളന്റിയർ പുസ്തകം വീട്ടിലെത്തിക്കും!',
