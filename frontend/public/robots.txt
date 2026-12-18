@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Allow: /reviews
+Allow: /api/
+Disallow: /admin
+Disallow: /analytics
+Disallow: /login
+
+Sitemap: https://dhohsslibrary.com/sitemap.xml
