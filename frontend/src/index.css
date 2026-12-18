@@ -3104,3 +3104,31 @@ th[aria-sort='descending'] .sort-btn::after {
   color: var(--ink);
   overflow-wrap: anywhere;
 }
+
+/* Address / contact bar — full-width strip at the very bottom of the footer */
+.footer-address {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem 1.75rem;
+  margin: 1.75rem calc(-1 * var(--gutter)) -1.5rem;
+  padding: 0.95rem var(--gutter);
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 0.85rem/1.5 var(--sans);
+  font-style: normal;
+}
+.footer-address__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.footer-address a {
+  color: #ffd27a;
+  font-weight: 700;
+  text-decoration: none;
+}
+.footer-address a:hover,
+.footer-address a:focus-visible {
+  text-decoration: underline;
+}

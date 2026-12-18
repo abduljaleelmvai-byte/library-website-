@@ -47,6 +47,23 @@ function Footer() {
     <footer className="site-footer">
       {siteLang !== 'en' && <FooterQuote quote={QUOTE_ML} lang="ml" />}
       {siteLang !== 'ml' && <FooterQuote quote={QUOTE_EN} lang="en" />}
+
+      <address className="footer-address" aria-label="Library address and contact">
+        <span className="footer-address__item">
+          <span aria-hidden="true">📍</span>
+          DHOHSS Pookkarathara, Edappal, Malappuram Dist, Kerala, India
+        </span>
+        <span className="footer-address__item">
+          <span aria-hidden="true">📞</span>
+          Ph:{' '}
+          <a href="tel:+919447676321">9447676321</a>
+        </span>
+        <span className="footer-address__item">
+          <span aria-hidden="true">✉️</span>
+          Email:{' '}
+          <a href="mailto:irinaslibrary@gmail.com">irinaslibrary@gmail.com</a>
+        </span>
+      </address>
     </footer>
   );
 }
