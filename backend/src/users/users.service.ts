@@ -83,6 +83,7 @@ export class UsersService implements OnApplicationBootstrap {
       passwordHash,
       role: dto.role || UserRole.ADMIN,
       isActive: true,
+      canUploadVideos: dto.canUploadVideos ?? false,
     });
 
     const saved = await this.usersRepo.save(user);
@@ -92,6 +93,7 @@ export class UsersService implements OnApplicationBootstrap {
       email: saved.email,
       role: saved.role,
       isActive: saved.isActive,
+      canUploadVideos: saved.canUploadVideos,
       createdAt: saved.createdAt,
       updatedAt: saved.updatedAt,
     };
@@ -116,6 +118,9 @@ export class UsersService implements OnApplicationBootstrap {
     if (dto.isActive !== undefined) {
       user.isActive = dto.isActive;
     }
+    if (dto.canUploadVideos !== undefined) {
+      user.canUploadVideos = dto.canUploadVideos;
+    }
     if (dto.password) {
       user.passwordHash = await bcrypt.hash(dto.password, 10);
     }
@@ -127,6 +132,7 @@ export class UsersService implements OnApplicationBootstrap {
       email: saved.email,
       role: saved.role,
       isActive: saved.isActive,
+      canUploadVideos: saved.canUploadVideos,
       createdAt: saved.createdAt,
       updatedAt: saved.updatedAt,
     };

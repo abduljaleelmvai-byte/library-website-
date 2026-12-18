@@ -35,6 +35,10 @@ export class User {
   @Column({ name: 'is_active', type: 'boolean', default: true })
   isActive: boolean;
 
+  /** May upload/delete Book Review videos (Super Admins always may). */
+  @Column({ name: 'can_upload_videos', type: 'boolean', default: false })
+  canUploadVideos: boolean;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 

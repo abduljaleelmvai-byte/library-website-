@@ -70,7 +70,7 @@ export class EnquiriesController {
     );
     res.setHeader(
       'Content-Disposition',
-      'attachment; filename="dhohss-nss-301-analytics.xlsx"',
+      'attachment; filename="dhohss-nss-analytics.xlsx"',
     );
     res.send(buffer);
   }

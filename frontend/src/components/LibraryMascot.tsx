@@ -6,7 +6,7 @@ export function LibraryMascot() {
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       role="img"
-      aria-label="Pleasing boy and girl from DHOHSS NSS Unit 301 welcoming neighbours with Namaste"
+      aria-label="Pleasing boy and girl from DHOHSS NSS welcoming neighbours with Namaste"
     >
       {/* Warm ground shadow */}
       <ellipse cx="230" cy="404" rx="175" ry="18" fill="#EAD7B1" />
@@ -50,7 +50,7 @@ export function LibraryMascot() {
           strokeWidth="3.5"
           strokeLinejoin="round"
         />
-        {/* NSS 301 badge */}
+        {/* NSS badge */}
         <circle cx="176" cy="276" r="11" fill="#276B6F" stroke="#2A1D18" strokeWidth="2.5" />
         <text
           x="176"
@@ -194,7 +194,7 @@ export function LibraryMascot() {
           fontSize="7.5"
           fontWeight="700"
         >
-          301
+          NSS
         </text>
 
         {/* Neck */}

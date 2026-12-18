@@ -19,6 +19,9 @@ export class Category {
   @Column({ type: 'varchar', length: 120 })
   name: string;
 
+  @Column({ name: 'name_malayalam', type: 'varchar', length: 160, nullable: true })
+  nameMalayalam: string | null;
+
   @Column({ type: 'text', nullable: true })
   description: string | null;
 

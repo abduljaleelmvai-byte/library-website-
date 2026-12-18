@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { api } from '../api/client';
 import { Book } from '../types';
 import { useLanguage } from '../context/LanguageContext';
+import { catName, catNo } from '../categoryLabel';
 import { ModalDialog } from './ModalDialog';
 
 interface EnquiryModalProps {
@@ -15,7 +16,7 @@ export function EnquiryModal({
   onClose,
   onSubmitted,
 }: EnquiryModalProps) {
-  const { pick } = useLanguage();
+  const { pick, siteLang } = useLanguage();
   const [requesterName, setRequesterName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [place, setPlace] = useState('');
@@ -67,8 +68,8 @@ export function EnquiryModal({
       });
       setSuccessMsg(
         pick(
-          'Your book enquiry has been sent to the DHOHSS NSS Unit 301 Admin! Once approved, an NSS Volunteer will deliver the book to your location.',
-          'നിങ്ങളുടെ പുസ്തക അപേക്ഷ DHOHSS NSS Unit 301 അഡ്മിന് അയച്ചിട്ടുണ്ട്! അംഗീകരിച്ചാൽ ഉടൻ ഒരു NSS വൊളന്റിയർ പുസ്തകം നിങ്ങളുടെ സ്ഥലത്ത് എത്തിക്കും.',
+          'Your book enquiry has been sent to the DHOHSS NSS Admin! Once approved, an NSS Volunteer will deliver the book to your location.',
+          'നിങ്ങളുടെ പുസ്തക അപേക്ഷ DHOHSS NSS അഡ്മിന് അയച്ചിട്ടുണ്ട്! അംഗീകരിച്ചാൽ ഉടൻ ഒരു NSS വൊളന്റിയർ പുസ്തകം നിങ്ങളുടെ സ്ഥലത്ത് എത്തിക്കും.',
         ),
       );
       onSubmitted();
@@ -99,13 +100,14 @@ export function EnquiryModal({
                 ? `${book.authorMalayalam} (${book.author})`
                 : book.author}{' '}
               • {book.language === 'MALAYALAM' ? 'Malayalam' : 'English'} •
-              Category #{book.category?.codeNumber} ({book.category?.name})
+              Category {catNo(book.category?.codeNumber)} (
+              {catName(book.category, siteLang)})
             </span>
             <br />
             <small>
               {pick(
-                'DHOHSS NSS Unit 301 Mission: Enter your locality details so an NSS Volunteer can deliver this book to you once approved.',
-                'DHOHSS NSS Unit 301: അംഗീകരിച്ചാൽ NSS വൊളന്റിയർ പുസ്തകം എത്തിക്കുന്നതിനായി നിങ്ങളുടെ വിവരങ്ങൾ നൽകുക.',
+                'DHOHSS NSS Mission: Enter your locality details so an NSS Volunteer can deliver this book to you once approved.',
+                'DHOHSS NSS: അംഗീകരിച്ചാൽ NSS വൊളന്റിയർ പുസ്തകം എത്തിക്കുന്നതിനായി നിങ്ങളുടെ വിവരങ്ങൾ നൽകുക.',
               )}
             </small>
           </div>

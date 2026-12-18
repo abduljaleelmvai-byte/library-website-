@@ -16,4 +16,8 @@ export class UpdateCategoryDto {
   @IsOptional()
   @IsString()
   description?: string;
+
+  @IsOptional()
+  @IsString()
+  nameMalayalam?: string;
 }

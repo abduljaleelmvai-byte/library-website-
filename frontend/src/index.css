@@ -136,9 +136,10 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.6rem 1rem;
   padding-block: 0.6rem;
-  flex-wrap: nowrap;
+  /* buttons drop to a second row instead of cutting off the library name */
+  flex-wrap: wrap;
 }
 
 .brand {
@@ -167,32 +168,69 @@ textarea {
   font-size: 1.3rem;
 }
 
-.brand-text {
-  min-width: 0;
-  width: min(260px, 100%);
+.brand-mark--logo {
+  width: 52px;
+  height: 52px;
+  background: #fff;
+  overflow: hidden;
 }
 
-.brand-text strong {
+.brand-mark--logo img {
+  width: 82%;
+  height: 82%;
+  object-fit: contain;
+}
+
+/* Title sits between the two logos */
+.brand-text {
+  min-width: 0;
+  width: auto;
+  flex: 0 1 auto;
+  text-align: center;
+}
+
+/* "Irina's" in the logo's navy, "Library" in the logo's letter colours */
+.brand-title {
   display: block;
   font-family: var(--display);
   font-variation-settings: var(--soft);
-  font-size: 1.15rem;
-  line-height: 1.25;
-  color: var(--ink);
+  font-weight: 800;
+  font-size: clamp(1.9rem, 3.6vw, 3.05rem);
+  line-height: 1.05;
+  letter-spacing: 0.005em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-shadow: 2px 2px 0 rgba(42, 29, 24, 0.16);
 }
 
-.brand-text span {
+.brand-title__irina {
+  color: #0b3a8f;
+}
+
+.brand-letter:nth-child(1) { color: #f15a24; } /* L */
+.brand-letter:nth-child(2) { color: #e3a500; } /* i */
+.brand-letter:nth-child(3) { color: #35a33f; } /* b */
+.brand-letter:nth-child(4) { color: #1e7fd8; } /* r */
+.brand-letter:nth-child(5) { color: #8a4fc8; } /* a */
+.brand-letter:nth-child(6) { color: #8a4fc8; } /* r */
+.brand-letter:nth-child(7) { color: #f28c0f; } /* y */
+
+/* "DHOHSS POOKKARATHARA" in one colour, bold */
+.brand-sub {
   display: block;
-  font: 500 0.72rem/1.25 var(--mono);
-  letter-spacing: 0.03em;
-  color: var(--ink-3);
+  margin-top: 0.15rem;
+  font-family: var(--display);
+  font-variation-settings: var(--soft);
+  font-weight: 800;
+  font-size: clamp(0.8rem, 1.25vw, 1.02rem);
+  line-height: 1.2;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  color: var(--red);
 }
 
 .header-nav {
@@ -201,6 +239,7 @@ textarea {
   justify-content: flex-end;
   gap: 0.55rem;
   flex: none;
+  margin-left: auto;
   flex-wrap: nowrap;
 }
 
@@ -444,7 +483,7 @@ textarea {
   font-size: clamp(32px, 3.8vw, 56px);
   line-height: 1.12;
   margin-bottom: 18px;
-  overflow-wrap: break-word;
+  overflow-wrap: normal; /* keep long Malayalam words whole */
   animation: rise 1s 0.08s var(--ease) both;
 }
 
@@ -482,6 +521,80 @@ textarea {
   transform-origin: 50% 100%;
   animation: ello-in 1.1s 0.06s var(--ease) both,
     mascot-float 5.5s 1.2s ease-in-out infinite;
+}
+
+/* Hero character (cut-out): keeps .hero__ello's shadow, entrance and float */
+.hero-character {
+  width: auto;
+}
+
+/* Namaste bow from the feet; blink layer moves with it */
+.hero-character__figure {
+  --hero-char-h: clamp(320px, 56vh, 480px);
+  position: relative;
+  line-height: 0;
+  height: var(--hero-char-h);
+  width: calc(var(--hero-char-h) * 438 / 1100); /* image is 438x1100 */
+  transform-origin: 50% 100%;
+  animation: hero-namaste 6s 1.6s ease-in-out infinite;
+}
+
+.hero-character__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Closed-eyelid layer over the eyes (percentages of the cut-out image) */
+.hero-character__blink {
+  position: absolute;
+  left: 23.582%;
+  top: 24.256%;
+  width: 51.031%;
+  height: 4.923%;
+  opacity: 0;
+  transform-origin: 50% 0;
+  pointer-events: none;
+  animation: hero-blink 6s 1.6s infinite;
+}
+
+@keyframes hero-namaste {
+  0%,
+  32% {
+    transform: perspective(900px) rotateX(0deg);
+  }
+  44%,
+  54% {
+    transform: perspective(900px) rotateX(-13deg) translateY(1.5%);
+  }
+  68%,
+  100% {
+    transform: perspective(900px) rotateX(0deg);
+  }
+}
+
+/* Same 6s cycle as the bow: a blink, eyes closed during the bow, another blink */
+@keyframes hero-blink {
+  0%,
+  13%,
+  17%,
+  41%,
+  57%,
+  83%,
+  87%,
+  100% {
+    opacity: 0;
+    transform: scaleY(0.35);
+  }
+  14%,
+  15.5%,
+  43%,
+  55%,
+  84%,
+  85.5% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
 }
 
 .hero__right-col {
@@ -700,7 +813,7 @@ textarea {
 }
 
 /* ==========================================================================
-   OUR MISSION PAD (DHOHSS NSS Unit 301)
+   OUR MISSION PAD (DHOHSS NSS)
    ========================================================================== */
 .mission-pad {
   position: relative;
@@ -741,26 +854,64 @@ textarea {
   max-width: 68ch;
 }
 
-.mission-stamp {
+
+/* Mission girl: stands in the mission box, head popping above its top edge */
+.mission-girl {
+  --girl-h: 440px;
   flex: none;
-  width: 112px;
-  height: 112px;
-  border-radius: 50%;
-  background: var(--red);
-  color: var(--paper);
-  border: 3px solid var(--ink);
-  box-shadow: inset 0 0 0 4px var(--red), inset 0 0 0 6px var(--leaf),
-    4px 4px 0 var(--ink);
-  display: grid;
-  place-items: center;
-  text-align: center;
-  padding: 0.5rem;
-  font-family: var(--display);
-  font-variation-settings: var(--soft);
-  font-weight: 800;
-  font-size: 0.86rem;
-  line-height: 1.15;
-  rotate: 9deg;
+  align-self: flex-end;
+  position: relative;
+  height: var(--girl-h);
+  width: calc(var(--girl-h) * 412 / 1000); /* image is 412x1000 */
+  margin: 0 0 -1.5rem; /* feet rest on the bottom edge of the box */
+  filter: var(--sh-cut);
+}
+
+.mission-girl img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Books and hands stretch out toward the viewer */
+.mission-girl__books {
+  transform-origin: 50% 49.5%;
+  animation: girl-offer-books 5s 1s ease-in-out infinite;
+}
+
+@keyframes girl-offer-books {
+  0%,
+  25% {
+    transform: none;
+  }
+  42%,
+  64% {
+    transform: translateY(-2%) scale(1.15);
+  }
+  82%,
+  100% {
+    transform: none;
+  }
+}
+
+/* 1-2-3 steps inside the mission box: right side, stacked */
+.mission-pad .nss-strip {
+  flex: 0 1 340px;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  margin-bottom: 0;
+}
+
+@media (max-width: 700px) {
+  .mission-pad .nss-strip {
+    flex-basis: 100%;
+  }
+  .mission-girl {
+    --girl-h: 300px;
+    align-self: center;
+    margin: 0 auto;
+  }
 }
 
 /* ==========================================================================
@@ -1671,4 +1822,1244 @@ th[aria-sort='descending'] .sort-btn::after {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ==========================================================================
+   STORY CAST — book characters around the home page (StoryCast.tsx)
+   Each image is 560px tall; --w = --h x (image width / height).
+   ========================================================================== */
+.cast-strip {
+  position: relative;
+  height: var(--cast-h);
+  pointer-events: none;
+}
+
+.cameo {
+  position: absolute;
+  bottom: 0;
+  height: var(--h);
+}
+
+.cameo__path,
+.cameo__turn {
+  height: 100%;
+}
+
+.cameo__turn {
+  transform-origin: 50% 100%;
+}
+
+.cameo__img {
+  display: block;
+  height: var(--h);
+  width: calc(var(--h) * var(--r)); /* --r = image width / height */
+  transform-origin: 50% 100%;
+  filter: var(--sh-cut);
+  pointer-events: auto;
+}
+
+/* Walker: .cameo is the route, .cameo__path walks along it */
+.cameo--thoma .cameo__path {
+  position: absolute;
+  bottom: 0;
+  width: var(--w);
+}
+
+.cameo {
+  --w: calc(var(--h) * var(--r));
+}
+.cameo--alice { --r: 0.684; }
+.cameo--sherlock { --r: 0.4875; }
+.cameo--oliver { --r: 0.382; }
+.cameo--elizabeth { --r: 0.711; }
+.cameo--pathumma { --r: 0.65; }
+.cameo--indulekha { --r: 0.695; }
+.cameo--thoma { --r: 0.532; }
+.cameo--ravi { --r: 0.546; }
+
+/* ---------- Hero strip ---------- */
+.cast-strip--hero {
+  --cast-h: 140px;
+  margin-top: 10px;
+}
+
+.cameo--alice {
+  --h: 140px;
+  left: 0;
+}
+.cameo--alice .cameo__img {
+  animation: cast-hop 3.2s 0.6s ease-in-out infinite;
+}
+
+/* Sherlock stands at the left-middle and leans in to look through his lens */
+.cameo--sherlock {
+  --h: 140px;
+  left: 25%;
+  translate: -50% 0;
+}
+.cameo--sherlock .cameo__turn {
+  position: relative;
+  animation: cast-observe 6s 0.8s ease-in-out infinite;
+}
+
+/* Glass of the magnifier (percentages of sherlock.webp, 273x560) */
+.cameo__lens {
+  position: absolute;
+  left: 2.9%;
+  top: 19.3%;
+  width: 15.4%;
+  height: 8.2%;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cameo__lens::after {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    rgba(255, 255, 255, 0.95) 48%,
+    rgba(255, 255, 255, 0.25) 56%,
+    transparent 66%
+  );
+  transform: translateX(-130%);
+  animation: cast-lens-glint 6s 0.8s ease-in-out infinite;
+}
+
+.cameo--oliver {
+  --h: 140px;
+  right: 2%;
+}
+.cameo--oliver .cameo__img {
+  animation: cast-ask 6s 1s ease-in-out infinite;
+}
+
+/* ---------- Mission box (bottom-left corner, peeking over the edge) ---------- */
+.cast-mission {
+  position: absolute;
+  left: clamp(1.1rem, 3vw, 2rem);
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 1.1rem;
+  padding: 8px 12px 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cast-mission .cameo {
+  position: relative;
+  --h: 125px;
+}
+
+.cameo--elizabeth .cameo__turn {
+  animation: cast-spin 8s 1.5s ease-in-out infinite;
+}
+
+.cameo--pathumma .cameo__img {
+  animation: cast-rock 3.4s ease-in-out infinite alternate;
+}
+
+@media (min-width: 901px) {
+  /* room under the mission text for the two characters */
+  .mission-pad__text {
+    padding-bottom: 140px;
+  }
+}
+
+@media (max-width: 900px) {
+  .cast-mission {
+    display: none;
+  }
+}
+
+/* ---------- Footer strip (standing on / peeking over the footer) ---------- */
+.cast-strip--footer {
+  --cast-h: 190px;
+  max-width: calc(var(--max) + var(--gutter) * 2);
+  margin: 2.5rem auto -2rem; /* bottom edge meets the footer's top line */
+  overflow: hidden;
+}
+
+.cast-strip--footer .cameo {
+  --h: 175px;
+}
+
+.cameo--indulekha {
+  left: 4%;
+}
+.cameo--indulekha .cameo__img {
+  animation: cast-peek 9s 0.5s ease-in-out infinite;
+}
+.cameo--indulekha .cameo__turn {
+  animation: cast-glance 9s 0.5s ease-in-out infinite;
+}
+
+.cameo--thoma {
+  left: 22%;
+  right: 22%;
+}
+.cameo--thoma .cameo__path {
+  animation: cast-walk 16s linear infinite;
+}
+.cameo--thoma .cameo__turn {
+  animation: cast-turn 16s linear infinite,
+    cast-laugh 16s linear infinite;
+}
+.cameo--thoma .cameo__img {
+  animation: cast-step 0.75s ease-in-out infinite;
+}
+
+.cameo--ravi {
+  right: 4%;
+}
+.cameo--ravi .cameo__img {
+  animation: cast-peek-lean 8s 3s ease-in-out infinite;
+}
+
+@media (max-width: 700px) {
+  .cast-strip--hero {
+    --cast-h: 105px;
+  }
+  .cast-strip--hero .cameo {
+    --h: 105px;
+  }
+  .cameo--sherlock {
+    left: 30%;
+  }
+  .cast-strip--footer {
+    --cast-h: 150px;
+  }
+  .cast-strip--footer .cameo {
+    --h: 135px;
+  }
+}
+
+/* ---------- Animations ---------- */
+
+/* Walk to the right end, pause, walk back (left is animated on the route) */
+@keyframes cast-walk {
+  0%,
+  5% {
+    left: 0;
+  }
+  45%,
+  55% {
+    left: calc(100% - var(--w));
+  }
+  95%,
+  100% {
+    left: 0;
+  }
+}
+
+/* Turn around at each end of the walk */
+@keyframes cast-turn {
+  0%,
+  48% {
+    scale: 1 1;
+  }
+  52%,
+  96% {
+    scale: -1 1;
+  }
+  100% {
+    scale: 1 1;
+  }
+}
+
+/* Footsteps: small bob and waddle */
+@keyframes cast-step {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-3%) rotate(1.5deg);
+  }
+}
+
+/* Sherlock: lean forward and toward the lens, hold to observe, straighten up */
+@keyframes cast-observe {
+  0%,
+  18% {
+    transform: perspective(600px) rotateX(0deg) rotate(0deg);
+  }
+  34%,
+  74% {
+    transform: perspective(600px) rotateX(-10deg) rotate(-7deg);
+  }
+  90%,
+  100% {
+    transform: perspective(600px) rotateX(0deg) rotate(0deg);
+  }
+}
+
+/* Shine sweeping across the lens while he is leaning in */
+@keyframes cast-lens-glint {
+  0%,
+  40% {
+    transform: translateX(-130%);
+  }
+  56%,
+  100% {
+    transform: translateX(130%);
+  }
+}
+
+/* Thoma's laugh during each pause */
+@keyframes cast-laugh {
+  0%,
+  46% {
+    rotate: 0deg;
+  }
+  47%,
+  49%,
+  51% {
+    rotate: -4deg;
+  }
+  48%,
+  50% {
+    rotate: 4deg;
+  }
+  52%,
+  95% {
+    rotate: 0deg;
+  }
+  96%,
+  98% {
+    rotate: 4deg;
+  }
+  97%,
+  99% {
+    rotate: -4deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+
+/* Alice: hop */
+@keyframes cast-hop {
+  0%,
+  55% {
+    transform: translateY(0) scale(1, 1);
+  }
+  62% {
+    transform: translateY(0) scale(1.05, 0.93);
+  }
+  72% {
+    transform: translateY(-16%) scale(0.97, 1.04);
+  }
+  82% {
+    transform: translateY(0) scale(1.04, 0.95);
+  }
+  90%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+/* Oliver: sway, then lean forward holding out his bowl */
+@keyframes cast-ask {
+  0%,
+  100% {
+    transform: perspective(600px) rotateX(0deg) rotate(-2deg);
+  }
+  20% {
+    transform: perspective(600px) rotateX(0deg) rotate(2deg);
+  }
+  40% {
+    transform: perspective(600px) rotateX(0deg) rotate(-2deg);
+  }
+  52%,
+  66% {
+    transform: perspective(600px) rotateX(-14deg) rotate(0deg);
+  }
+  80% {
+    transform: perspective(600px) rotateX(0deg) rotate(2deg);
+  }
+}
+
+/* Elizabeth: turn all the way round */
+@keyframes cast-spin {
+  0%,
+  35% {
+    transform: perspective(700px) rotateY(0deg);
+  }
+  50%,
+  85% {
+    transform: perspective(700px) rotateY(180deg);
+  }
+  100% {
+    transform: perspective(700px) rotateY(360deg);
+  }
+}
+
+/* Pathumma: rock the goat */
+@keyframes cast-rock {
+  from {
+    transform: rotate(-4deg);
+  }
+  to {
+    transform: rotate(4deg);
+  }
+}
+
+/* Indulekha: rise up to peek, then sink back down */
+@keyframes cast-peek {
+  0%,
+  8% {
+    transform: translateY(62%);
+  }
+  20%,
+  82% {
+    transform: translateY(0);
+  }
+  94%,
+  100% {
+    transform: translateY(62%);
+  }
+}
+
+/* ...and glance the other way while up */
+@keyframes cast-glance {
+  0%,
+  36% {
+    scale: 1 1;
+  }
+  44%,
+  60% {
+    scale: -1 1;
+  }
+  68%,
+  100% {
+    scale: 1 1;
+  }
+}
+
+/* Ravi: peek up, lean to one side, sink back */
+@keyframes cast-peek-lean {
+  0%,
+  10% {
+    transform: translateY(62%) rotate(0deg);
+  }
+  22% {
+    transform: translateY(0) rotate(0deg);
+  }
+  34%,
+  48% {
+    transform: translateY(0) rotate(-7deg);
+  }
+  60%,
+  74% {
+    transform: translateY(0) rotate(0deg);
+  }
+  88%,
+  100% {
+    transform: translateY(62%) rotate(0deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cameo,
+  .cameo * {
+    animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   HERO CAPTION BOX — sayings about books in 4 languages (BookCaptions.tsx)
+   Same card style as the hero stat boxes.
+   ========================================================================== */
+.book-captions {
+  width: min(100%, 420px);
+  background: var(--paper-2);
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 var(--ink);
+  padding: 0.8rem 1rem 0.7rem;
+  text-align: left;
+  animation: rise 1s 0.45s var(--ease) both;
+}
+
+.book-captions__eyebrow {
+  font: 700 0.72rem/1.3 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--red);
+  margin: 0 0 0.55rem;
+}
+
+/* All slides in one cell: the box keeps the height of the tallest */
+.book-captions__stage {
+  display: grid;
+}
+
+.book-captions__slide {
+  grid-area: 1 / 1;
+  display: grid;
+  gap: 0.25rem;
+  align-content: center;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  pointer-events: none;
+}
+
+/* The old saying fades out first, then the new one fades in (no overlap) */
+.book-captions__slide.is-active {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.35s;
+}
+
+.book-captions__line {
+  margin: 0;
+}
+
+.book-captions__line--ml {
+  font: 700 1.05rem/1.4 'Noto Serif Malayalam', var(--display);
+  color: var(--ink);
+}
+
+.book-captions__line--en {
+  font: italic 500 0.98rem/1.35 var(--display);
+  font-variation-settings: var(--soft);
+  color: var(--ink-2);
+}
+
+.book-captions__line--ar {
+  font: 700 1.08rem/1.6 'Noto Naskh Arabic', 'Segoe UI', serif;
+  color: var(--sea);
+  text-align: right;
+}
+
+.book-captions__line--hi {
+  font: 500 0.98rem/1.5 'Noto Sans Devanagari', 'Nirmala UI', sans-serif;
+  color: var(--red-deep);
+}
+
+.book-captions__dots {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin-top: 0.65rem;
+}
+
+.book-captions__dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--ink);
+  background: transparent;
+  cursor: pointer;
+}
+
+.book-captions__dot.is-active {
+  background: var(--red);
+}
+
+@media (max-width: 1080px) {
+  .book-captions {
+    margin-inline: auto;
+  }
+}
+
+/* ==========================================================================
+   HERO OUTREACH HEADING — NSS logo + "Social Outreach Programme" lock-up
+   Colours taken from the NSS logo (blue #2e3192, red #e0262c).
+   ========================================================================== */
+.outreach {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(12px, 1.4vw, 20px);
+  max-width: 100%;
+  animation: rise 1s 0.16s var(--ease) both;
+}
+
+.outreach__logo {
+  flex: none;
+  width: clamp(72px, 6.6vw, 98px);
+  height: auto;
+  filter: drop-shadow(3px 3px 0 var(--ink));
+}
+
+.outreach__title {
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 0.2rem;
+  text-align: right;
+}
+
+.outreach__programme {
+  font-family: var(--display);
+  font-variation-settings: var(--soft);
+  font-weight: 800;
+  font-size: clamp(12px, 1.05vw, 15.5px);
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #2e3192;
+}
+
+.outreach__unit {
+  font-family: var(--display);
+  font-variation-settings: var(--soft);
+  font-weight: 900;
+  font-size: clamp(28px, 2.6vw, 38px);
+  line-height: 1.05;
+  color: #e0262c;
+  text-shadow: 2.5px 2.5px 0 var(--ink);
+  white-space: nowrap;
+}
+
+.outreach__school {
+  font-family: var(--display);
+  font-variation-settings: var(--soft);
+  font-style: italic;
+  font-weight: 750;
+  font-size: clamp(17px, 1.6vw, 23px);
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+/* Malayalam lines are longer: smaller sizes, no capitals spacing */
+.outreach--ml .outreach__programme {
+  font-size: clamp(14px, 1.3vw, 18px);
+  letter-spacing: 0.02em;
+}
+.outreach--ml .outreach__unit {
+  font-size: clamp(19px, 1.75vw, 26px);
+  line-height: 1.3;
+  white-space: normal;
+}
+.outreach--ml .outreach__school {
+  font-style: normal;
+  font-size: clamp(14px, 1.3vw, 18px);
+}
+
+@media (max-width: 1080px) {
+  .outreach {
+    justify-content: center;
+  }
+}
+
+/* ==========================================================================
+   NEW ARRIVALS — cover pages shown one by one as a stacked deck of books
+   ========================================================================== */
+.new-arrivals {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(1.1rem, 2.4vw, 2rem);
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 1.4rem clamp(1rem, 2.4vw, 1.6rem) 1.3rem;
+  max-width: 560px;
+  background-image: radial-gradient(
+    circle at 22% 50%,
+    rgba(196, 154, 108, 0.22),
+    transparent 62%
+  );
+}
+
+.new-arrivals__tag {
+  position: absolute;
+  top: -0.85rem;
+  left: 1.1rem;
+  background: var(--red);
+  color: #fff;
+  font: 800 0.72rem/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.42rem 0.7rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 var(--ink);
+  rotate: -3deg;
+}
+
+/* --- the deck ----------------------------------------------------------- */
+.new-arrivals__deck {
+  --cover-w: clamp(128px, 12vw, 168px);
+  position: relative;
+  flex: none;
+  width: calc(var(--cover-w) + 72px);
+  height: calc(var(--cover-w) * 1.5);
+  perspective: 900px;
+}
+
+.na-book {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--cover-w);
+  height: 100%;
+  margin: 0;
+  border-radius: 3px 7px 7px 3px;
+  overflow: hidden;
+  background: var(--paper-3);
+  border: 1.5px solid var(--ink);
+  box-shadow: 4px 5px 0 rgba(42, 29, 24, 0.85),
+    0 18px 22px -14px rgba(90, 50, 25, 0.55);
+  transform-origin: left center;
+  transition: transform 0.9s var(--ease), opacity 0.75s var(--ease),
+    filter 0.75s var(--ease);
+  cursor: pointer;
+}
+
+.na-book img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+/* book spine shading + page gloss */
+.na-book::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.32) 0%,
+      rgba(255, 255, 255, 0.18) 3.5%,
+      rgba(0, 0, 0, 0.08) 6%,
+      transparent 11%
+    ),
+    linear-gradient(115deg, rgba(255, 255, 255, 0.22), transparent 38%);
+}
+
+.na-book[data-slot='front'] {
+  z-index: 5;
+  transform: translateX(0) rotateY(-9deg);
+  opacity: 1;
+  cursor: default;
+  animation: na-float 4.6s ease-in-out infinite;
+}
+.na-book[data-slot='next'] {
+  z-index: 4;
+  transform: translateX(34px) translateY(5px) scale(0.93) rotateY(-14deg);
+  opacity: 0.92;
+  filter: brightness(0.86);
+}
+.na-book[data-slot='later'] {
+  z-index: 3;
+  transform: translateX(64px) translateY(10px) scale(0.86) rotateY(-18deg);
+  opacity: 0.75;
+  filter: brightness(0.74);
+}
+.na-book[data-slot='hidden'] {
+  z-index: 1;
+  transform: translateX(84px) translateY(14px) scale(0.8) rotateY(-20deg);
+  opacity: 0;
+}
+/* the cover that just left: flips away to the left like a turned page */
+.na-book[data-slot='gone'] {
+  z-index: 6;
+  transform: translateX(-38%) rotateY(-75deg) scale(0.96);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes na-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -5px; }
+}
+
+.new-arrivals__empty-cover {
+  width: var(--cover-w);
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed var(--ink-3);
+  border-radius: 3px 7px 7px 3px;
+  font-size: 2.4rem;
+  background: var(--paper-2);
+}
+
+/* --- text side ---------------------------------------------------------- */
+.new-arrivals__info {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.mission-pad .new-arrivals__eyebrow {
+  font: 700 0.74rem/1.35 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--red);
+  margin: 0 0 0.35rem;
+}
+
+.mission-pad .new-arrivals__heading {
+  font-family: var(--display);
+  font-variation-settings: var(--soft);
+  font-weight: 900;
+  font-size: clamp(1.55rem, 2.6vw, 2.2rem);
+  line-height: 1.08;
+  color: var(--ink);
+  text-shadow: 2px 2px 0 rgba(179, 48, 44, 0.22);
+  text-align: center;
+  margin: 0 0 0.7rem;
+}
+
+.mission-pad .new-arrivals__title {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 650;
+  font-size: clamp(1rem, 1.4vw, 1.18rem);
+  line-height: 1.3;
+  color: var(--ink-2);
+  min-height: 2.6em;
+  margin: 0 0 0.85rem;
+  animation: na-title-in 0.6s var(--ease) both;
+}
+
+@keyframes na-title-in {
+  from { opacity: 0; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+.new-arrivals__controls {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.new-arrivals__arrow {
+  width: 2.1rem;
+  height: 2.1rem;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper-2);
+  color: var(--ink);
+  font: 700 1.35rem/1 var(--display);
+  box-shadow: 2px 2px 0 var(--ink);
+  cursor: pointer;
+  transition: translate 0.15s var(--ease), box-shadow 0.15s var(--ease),
+    background 0.15s;
+}
+.new-arrivals__arrow:hover:not(:disabled) {
+  background: var(--red);
+  color: #fff;
+}
+.new-arrivals__arrow:active:not(:disabled) {
+  translate: 2px 2px;
+  box-shadow: 0 0 0 var(--ink);
+}
+.new-arrivals__arrow:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.new-arrivals__count {
+  font: 700 0.85rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+}
+
+.new-arrivals__bar {
+  margin-top: 0.85rem;
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(42, 29, 24, 0.12);
+  overflow: hidden;
+  max-width: 220px;
+}
+.new-arrivals__bar-fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--red);
+  transform-origin: left center;
+  animation: na-progress linear both;
+}
+.new-arrivals__bar-fill[data-paused='true'] {
+  animation-play-state: paused;
+}
+@keyframes na-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (max-width: 520px) {
+  .new-arrivals {
+    flex-direction: column;
+    text-align: center;
+  }
+  .new-arrivals__controls,
+  .new-arrivals__bar {
+    justify-content: center;
+    margin-inline: auto;
+  }
+}
+
+/* --- admin: new arrivals manager ---------------------------------------- */
+.na-admin-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.na-admin-card {
+  margin: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 3px 3px 0 var(--ink);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.na-admin-card img {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  display: block;
+  border-bottom: 1.5px solid var(--ink);
+}
+.na-admin-card figcaption {
+  padding: 0.5rem 0.6rem 0.6rem;
+  font-size: 0.85rem;
+  display: grid;
+  gap: 0.45rem;
+}
+.na-admin-preview {
+  width: 120px;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border: 1.5px solid var(--ink);
+  border-radius: 6px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+/* Malayalam heading is wider: keep "പുസ്തകങ്ങൾ" inside the box */
+:lang(ml) .mission-pad .new-arrivals__heading {
+  font-size: clamp(1.25rem, 1.95vw, 1.7rem);
+  line-height: 1.25;
+}
+.new-arrivals__heading-ml {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.62em;
+  line-height: 1.3;
+  color: var(--red);
+  text-shadow: none;
+}
+
+/* "പുതിയ പുസ്തകങ്ങൾ" in the bright colours of the "Library" logo letters */
+.new-arrivals__vibrant {
+  background: linear-gradient(
+    100deg,
+    #f15a24 0%,
+    #e3a500 24%,
+    #35a33f 46%,
+    #1e7fd8 70%,
+    #8a4fc8 100%
+  );
+  background-size: 160% 100%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(1.5px 1.5px 0 rgba(42, 29, 24, 0.35));
+  animation: na-vibrant 6s ease-in-out infinite alternate;
+}
+.mission-pad .new-arrivals__heading:has(.new-arrivals__vibrant),
+.new-arrivals__heading-ml {
+  text-shadow: none;
+}
+@keyframes na-vibrant {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+
+/* Footer: a quote on reading (Malayalam / English by site language) */
+.footer-quote {
+  margin: 0 auto;
+  max-width: 780px;
+}
+.footer-quote + .footer-quote {
+  margin-top: 1.1rem;
+}
+.footer-quote blockquote {
+  margin: 0;
+  font-family: var(--display);
+  font-variation-settings: var(--soft);
+  font-style: italic;
+  font-weight: 700;
+  font-size: clamp(1.05rem, 1.7vw, 1.4rem);
+  line-height: 1.45;
+  color: var(--ink);
+}
+.footer-quote[lang='ml'] blockquote {
+  font-family: 'Noto Serif Malayalam', var(--display);
+  font-style: normal;
+  font-size: clamp(1rem, 1.55vw, 1.28rem);
+  line-height: 1.6;
+}
+.footer-quote figcaption {
+  margin-top: 0.4rem;
+  font: 700 0.8rem/1.3 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--red);
+}
+
+/* ==========================================================================
+   DONATE BOOKS — home page section (bottom)
+   ========================================================================== */
+.donate {
+  margin-top: 2.5rem;
+}
+.donate__card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2rem);
+  flex-wrap: wrap;
+  background: var(--paper-2);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 6px 6px 0 var(--ink);
+  padding: 1.5rem clamp(1.1rem, 3vw, 2rem);
+  background-image: radial-gradient(circle at 92% 20%, rgba(231, 150, 127, 0.28), transparent 45%);
+}
+.donate__icon {
+  position: relative;
+  flex: none;
+  width: 84px;
+  height: 84px;
+  display: grid;
+  place-items: center;
+  font-size: 2.6rem;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  box-shadow: 3px 3px 0 var(--ink);
+  rotate: -6deg;
+}
+.donate__icon span {
+  position: absolute;
+  right: -4px;
+  top: -6px;
+  font-size: 1.35rem;
+  color: var(--red);
+  animation: donate-beat 1.6s ease-in-out infinite;
+}
+@keyframes donate-beat {
+  0%, 100% { scale: 1; }
+  15% { scale: 1.3; }
+  30% { scale: 1; }
+  45% { scale: 1.18; }
+}
+.donate__text {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.donate__eyebrow {
+  font: 700 0.78rem/1.3 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--red);
+  margin: 0 0 0.35rem;
+}
+.donate__text h2 {
+  font-size: clamp(1.4rem, 2.4vw, 2rem);
+  margin: 0 0 0.45rem;
+}
+.donate__text p:last-child {
+  margin: 0;
+  color: var(--ink-2);
+  max-width: 64ch;
+}
+.donate__btn {
+  flex: none;
+}
+.donate textarea,
+.panel-card textarea {
+  width: 100%;
+  resize: vertical;
+  font: inherit;
+}
+
+/* ==========================================================================
+   BOOK REVIEWS — public page + admin video cards
+   ========================================================================== */
+.reviews-page {
+  padding-top: 2rem;
+  padding-bottom: 3rem;
+}
+.reviews-page__head {
+  text-align: center;
+  margin-bottom: 1.8rem;
+}
+.reviews-page__eyebrow {
+  font: 700 0.8rem/1.3 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--red);
+  margin: 0 0 0.35rem;
+}
+.reviews-page__head h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  margin: 0 0 0.4rem;
+}
+.reviews-empty {
+  text-align: center;
+  font-size: 1.1rem;
+}
+.reviews-empty span {
+  font-size: 3rem;
+}
+.reviews-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+.reviews-grid--admin {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+}
+.review-card {
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 var(--ink);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.review-card video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #1b130f;
+  border-bottom: 1.5px solid var(--ink);
+}
+.review-card__body {
+  padding: 0.85rem 1rem 1rem;
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+}
+.review-card__body h2,
+.review-card__body h3 {
+  font-size: 1.15rem;
+  margin: 0;
+}
+.review-card__body p {
+  margin: 0;
+  color: var(--ink-2);
+}
+.rv-progress {
+  position: relative;
+  height: 1.6rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 99px;
+  background: var(--paper);
+  overflow: hidden;
+  margin-bottom: 1rem;
+}
+.rv-progress span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--red);
+  transition: width 0.2s;
+}
+.rv-progress em {
+  position: relative;
+  display: block;
+  text-align: center;
+  font: 700 0.8rem/1.45rem var(--mono);
+  font-style: normal;
+  color: var(--ink);
+  mix-blend-mode: multiply;
+}
+
+/* Permission tick box (admin: Create & Manage Users) */
+.perm-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font: 600 0.88rem/1.3 var(--sans);
+  color: var(--ink);
+  cursor: pointer;
+  min-height: 44px;
+}
+.perm-check input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--red);
+  cursor: pointer;
+}
+.perm-check input:disabled {
+  cursor: default;
+}
+
+/* ---- Book form: existing author / title suggestions (Malayalam + Manglish) ---- */
+.field:has(> .name-suggest) {
+  position: relative;
+}
+.name-suggest {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 0.2rem 0 0;
+  padding: 0.25rem;
+  list-style: none;
+  background: #fffaf0;
+  border: var(--rule);
+  border-radius: 10px;
+  box-shadow: var(--sh-tag);
+  max-height: 260px;
+  overflow-y: auto;
+}
+.name-suggest button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.name-suggest button:hover,
+.name-suggest button:focus-visible {
+  background: var(--paper-2);
+}
+.name-suggest__ml {
+  font: 600 0.95rem/1.3 var(--sans);
+}
+.name-suggest__en {
+  font: 500 0.78rem/1.3 var(--mono);
+  color: var(--ink-3);
+}
+
+/* ---- Book card: clear Book No. / Shelf labels ---- */
+.book-meta__key {
+  font-weight: 700;
+  color: var(--ink-2);
 }

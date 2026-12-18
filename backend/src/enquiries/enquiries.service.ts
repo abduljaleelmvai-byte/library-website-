@@ -322,6 +322,7 @@ export class EnquiriesService {
         id: cat.id,
         codeNumber: cat.codeNumber,
         name: cat.name,
+        nameMalayalam: cat.nameMalayalam,
         total: catBooks.length,
         available: avail,
         unavailable: catBooks.length - avail,

@@ -43,6 +43,7 @@ export class CategoriesService {
     const category = this.categoriesRepo.create({
       codeNumber: dto.codeNumber,
       name: dto.name.trim(),
+      nameMalayalam: dto.nameMalayalam?.trim() || null,
       description: dto.description?.trim() || null,
     });
     return this.categoriesRepo.save(category);
@@ -71,6 +72,9 @@ export class CategoriesService {
 
     if (dto.name !== undefined) {
       category.name = dto.name.trim();
+    }
+    if (dto.nameMalayalam !== undefined) {
+      category.nameMalayalam = dto.nameMalayalam?.trim() || null;
     }
     if (dto.description !== undefined) {
       category.description = dto.description?.trim() || null;

@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
+import { catName, catNo } from '../categoryLabel';
 import { Book, Category, PaginatedBooksResponse } from '../types';
 import { EnquiryModal } from '../components/EnquiryModal';
-import { LibraryMascot } from '../components/LibraryMascot';
 import { FloatingOwl } from '../components/FloatingOwl';
+import { BookCaptions } from '../components/BookCaptions';
+import { HeroCharacter } from '../components/HeroCharacter';
+import { NewArrivals } from '../components/NewArrivals';
+import { DonateBooks } from '../components/DonateBooks';
+import { MissionGirl } from '../components/MissionGirl';
+import { FooterCast, HeroCast, MissionCast } from '../components/StoryCast';
 import { Pagination } from '../components/Pagination';
 
 export function PublicLibraryPage() {
@@ -22,7 +28,7 @@ export function PublicLibraryPage() {
   const [search, setSearch] = useState('');
   const [language, setLanguage] = useState<string>('ALL');
   const [categoryNumber, setCategoryNumber] = useState<string>('ALL');
-  const [availability, setAvailability] = useState<string>('AVAILABLE');
+  const [availability, setAvailability] = useState<string>('ALL');
 
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [owlTip, setOwlTip] = useState<string | undefined>(undefined);
@@ -79,57 +85,50 @@ export function PublicLibraryPage() {
     <main>
       <section className="hero" aria-label="Library overview">
         <div className="container">
-          <p className="hero__eyebrow">
-            <b>
-              {siteLang === 'ml'
-                ? 'ഞങ്ങളുടെ ലക്ഷ്യം · DHOHSS · യൂണിറ്റ് 301'
-                : 'OUR MISSION · DHOHSS · UNIT 301'}
-            </b>{' '}
-            ·{' '}
-            {pick(
-              'BOOKS FOR OUR NEIGHBOURS',
-              'അയൽക്കാർക്കായി പുസ്തകങ്ങൾ',
-            )}
-          </p>
-
           <div className="hero__grid">
             <div>
               <h1 className="hero__title-left">
                 {siteLang === 'en' ? (
                   <>
-                    Old library cards <em>no more.</em>
+                    School library books, <em>now for everyone.</em>
                   </>
                 ) : siteLang === 'ml' ? (
                   <>
-                    പഴയ ലൈബ്രറി കാർഡ് <em>ഇനി വേണ്ട.</em>
+                    സ്കൂൾ ലൈബ്രറി പുസ്തകങ്ങൾ <em>ഇനി എല്ലാവരിലേക്കും.</em>
                   </>
                 ) : (
                   <>
-                    പഴയ ലൈബ്രറി കാർഡ് <em>ഇനി വേണ്ട.</em>
+                    സ്കൂൾ ലൈബ്രറി പുസ്തകങ്ങൾ <em>ഇനി എല്ലാവരിലേക്കും.</em>
                   </>
                 )}
               </h1>
               <p className="hero__sub">
                 {siteLang === 'ml' ? (
                   <>
-                    <strong>DHOHSS NSS യൂണിറ്റ് 301</strong> അയൽക്കാർക്കായി
-                    സ്കൂൾ ലൈബ്രറിയിലെ പുസ്തകങ്ങൾ നൽകുന്നു. ലോഗിൻ ഇല്ലാതെ
-                    മലയാളം, ഇംഗ്ലീഷ് പുസ്തകങ്ങൾ തിരഞ്ഞെടുത്ത്{' '}
-                    <strong>Enquiry</strong> നൽകൂ —{' '}
-                    <strong>NSS വൊളന്റിയർ</strong> പുസ്തകം വീട്ടിലെത്തിക്കും.
+                    സ്കൂൾ <strong>N S S യൂണിറ്റിന്റെ</strong> സഹകരണത്തോടെ
+                    സ്കൂൾ ലൈബ്രറി പുസ്തകങ്ങൾ നാട്ടുകാരിലേക്കും മലപ്പുറം
+                    ജില്ലയിലെ പാലിയേറ്റീവ് അംഗങ്ങളിലേക്കും എത്തിച്ചേരുന്നു.
+                    <br />
+                    പുസ്തകങ്ങൾ തിരഞ്ഞെടുക്കൂ .....
+                    <br />
+                    <strong>N S S വളന്റിയേഴ്‌സ്</strong> അവ നിങ്ങളുടെ
+                    വീട്ടിലെത്തിക്കും....
                   </>
                 ) : siteLang === 'en' ? (
                   <>
-                    <strong>DHOHSS NSS Unit 301</strong> is providing school
-                    library books for our neighbours. Browse available Malayalam
-                    &amp; English books with no login, tap{' '}
-                    <strong>Enquiry</strong>, and an{' '}
-                    <strong>NSS Volunteer</strong> will deliver the book to your
-                    home.
+                    With the cooperation of the school{' '}
+                    <strong>N S S Unit</strong>, school library books are
+                    reaching the local people and the palliative members of
+                    Malappuram district.
+                    <br />
+                    Choose your books .....
+                    <br />
+                    <strong>N S S Volunteers</strong> will bring them to your
+                    home....
                   </>
                 ) : (
                   <>
-                    <strong>DHOHSS NSS Unit 301</strong> is providing school
+                    <strong>DHOHSS NSS</strong> is providing school
                     library books for our neighbours (അയൽക്കാർക്കായി
                     പുസ്തകങ്ങൾ). Browse with no login, tap{' '}
                     <strong>Enquiry</strong>, and an{' '}
@@ -142,56 +141,50 @@ export function PublicLibraryPage() {
                   {pick('Browse Books', 'പുസ്തകങ്ങൾ കാണുക')}{' '}
                   <span aria-hidden="true">→</span>
                 </a>
-                <a className="btn btn-outline" href="#mission">
-                  {siteLang === 'ml'
-                    ? `ഞങ്ങളുടെ ലക്ഷ്യം (${availableCount} ലഭ്യം)`
-                    : `Our Mission (${availableCount} Ready)`}
-                </a>
               </div>
             </div>
 
             <div className="hero__mascot-stage">
-              <LibraryMascot />
+              <HeroCharacter />
             </div>
 
             <div className="hero__right-col">
-              <h2 className="hero__title-right">
-                {siteLang === 'ml' ? (
-                  <>
-                    <em>DHOHSS</em>
-                    <em>യൂണിറ്റ് 301</em>
-                    <em>അയൽക്കാർക്കായി.</em>
-                  </>
-                ) : (
-                  <>
-                    <em>DHOHSS</em>
-                    <em>Unit 301</em>
-                    <em>For Neighbours.</em>
-                  </>
-                )}
-              </h2>
-
-              <div className="hero__note" aria-hidden="true">
-                <p>
+              <div className={`outreach${siteLang === 'ml' ? ' outreach--ml' : ''}`}>
+                <img
+                  className="outreach__logo"
+                  src="/logos/nss-logo.png"
+                  alt="National Service Scheme (NSS) logo"
+                  width={256}
+                  height={256}
+                />
+                <h2 className="outreach__title">
                   {siteLang === 'ml' ? (
                     <>
-                      <b>നമസ്തേ!</b> യൂണിറ്റ് 301 കൂട്ടുകാർ.
-                      <br />
-                      അയൽക്കാർക്കായി പുസ്തകങ്ങൾ!
+                      <span className="outreach__programme">
+                        സാമൂഹിക സമ്പർക്ക പരിപാടി
+                      </span>
+                      <span className="outreach__unit">
+                        എൻ.എസ്.എസ് യൂണിറ്റ് നമ്പർ 301
+                      </span>
+                      <span className="outreach__school">
+                        ഡി.എച്ച്.ഒ.എച്ച്.എസ്.എസ് പൂക്കരത്തറ
+                      </span>
                     </>
                   ) : (
                     <>
-                      <b>Namaste!</b> Unit 301 buddies.
-                      <br />
-                      Books for our neighbours!
+                      <span className="outreach__programme">
+                        Social Outreach Programme
+                      </span>
+                      <span className="outreach__unit">NSS Unit No.301</span>
+                      <span className="outreach__school">
+                        DHOHSS Pookkarathara
+                      </span>
                     </>
                   )}
-                </p>
-                <svg className="note-arrow" viewBox="0 0 120 70">
-                  <path d="M112 8 C 92 12, 64 18, 48 36 S 24 58, 10 60" />
-                  <path d="M21 51 L 9 60 L 22 65" />
-                </svg>
+                </h2>
               </div>
+
+              <BookCaptions />
 
               <div className="hero-stats">
                 <div className="hero-stat">
@@ -209,17 +202,18 @@ export function PublicLibraryPage() {
               </div>
             </div>
           </div>
+          <HeroCast />
         </div>
       </section>
 
       <div className="ticker" aria-hidden="true">
         <div className="ticker__track">
-          <span>DHOHSS NSS UNIT 301</span>
+          <span>DHOHSS NSS</span>
           <b>✦</b>
           <span>
             {siteLang === 'ml'
-              ? 'ഞങ്ങളുടെ ലക്ഷ്യം: അയൽക്കാർക്കായി പുസ്തകങ്ങൾ'
-              : 'OUR MISSION: BOOKS FOR OUR NEIGHBOURS'}
+              ? 'ഞങ്ങളുടെ ലക്ഷ്യം: എല്ലാവരിലേക്കും പുസ്തകങ്ങൾ'
+              : 'OUR MISSION: BOOKS FOR EVERYONE'}
           </span>
           <b>✦</b>
           <span>
@@ -232,12 +226,12 @@ export function PublicLibraryPage() {
           <b>✦</b>
           <span>ENGLISH BOOKS</span>
           <b>✦</b>
-          <span>DHOHSS NSS UNIT 301</span>
+          <span>DHOHSS NSS</span>
           <b>✦</b>
           <span>
             {siteLang === 'ml'
-              ? 'ഞങ്ങളുടെ ലക്ഷ്യം: അയൽക്കാർക്കായി പുസ്തകങ്ങൾ'
-              : 'OUR MISSION: BOOKS FOR OUR NEIGHBOURS'}
+              ? 'ഞങ്ങളുടെ ലക്ഷ്യം: എല്ലാവരിലേക്കും പുസ്തകങ്ങൾ'
+              : 'OUR MISSION: BOOKS FOR EVERYONE'}
           </span>
           <b>✦</b>
           <span>
@@ -259,99 +253,49 @@ export function PublicLibraryPage() {
           className="mission-pad"
           aria-labelledby="mission-heading"
         >
-          <div>
-            <p className="mission-pad__eyebrow">
-              {siteLang === 'ml'
-                ? 'ഞങ്ങളുടെ ലക്ഷ്യം · DHOHSS · എൻ.എസ്.എസ് യൂണിറ്റ് 301'
-                : 'OUR MISSION · DHOHSS · NSS UNIT 301'}
-            </p>
-            <h2 id="mission-heading">
-              {siteLang === 'ml' ? (
-                <>
-                  സ്കൂൾ ലൈബ്രറി പുസ്തകങ്ങൾ <em>അയൽക്കാരിലേക്ക്.</em>
-                </>
-              ) : (
-                <>
-                  Bringing school library books to our <em>neighbours.</em>
-                </>
-              )}
-            </h2>
-            <p>
-              {siteLang === 'ml' ? (
-                <>
-                  <strong>DHOHSS, NSS യൂണിറ്റ് 301</strong> സമീപപ്രദേശത്തെ
-                  അയൽക്കാർക്കായി മലയാളം &amp; ഇംഗ്ലീഷ് പുസ്തകങ്ങൾ നൽകുന്നു.
-                  ഇംഗ്ലീഷ്, മലയാളം, അല്ലെങ്കിൽ മംഗ്ലീഷിൽ തിരയൂ, ലഭ്യമായ
-                  പുസ്തകത്തിൽ <strong>Enquiry</strong> അമർത്തൂ — അംഗീകരിച്ചാൽ
-                  യൂണിറ്റ് 301 NSS വൊളന്റിയർ പുസ്തകം നിങ്ങളുടെ സ്ഥലത്ത്
-                  എത്തിക്കും.
-                </>
-              ) : siteLang === 'en' ? (
-                <>
-                  <strong>DHOHSS, NSS Unit 301</strong> is providing Malayalam
-                  &amp; English books for our neighbours in the surrounding
-                  community. Search in English, മലയാളം, or Manglish, click{' '}
-                  <strong>Enquiry</strong> on any available book, and once
-                  approved, a Unit 301 NSS Volunteer will bring it straight to
-                  your locality.
-                </>
-              ) : (
-                <>
-                  <strong>DHOHSS, NSS Unit 301</strong> is providing Malayalam
-                  &amp; English books for our neighbours (അയൽക്കാർക്കായി
-                  പുസ്തകങ്ങൾ). Search in English, മലയാളം, or Manglish, click{' '}
-                  <strong>Enquiry</strong>, and once approved, a Unit 301 NSS
-                  Volunteer will deliver it to your locality.
-                </>
-              )}
-            </p>
+          <MissionCast />
+          <div className="mission-pad__text">
+            <NewArrivals />
           </div>
-          <div className="mission-stamp" aria-hidden="true">
-            DHOHSS
-            <br />
-            NSS UNIT
-            <br />
-            301
-          </div>
-        </section>
-
-        <section
-          className="nss-strip"
-          aria-label="How NSS volunteer book delivery works"
-        >
-          <div className="nss-step">
-            <div className="nss-step__head">
-              <span className="nss-step__no">1</span>
-              <h3>{pick('Pick an Available Book', 'പുസ്തകം തിരഞ്ഞെടുക്കുക')}</h3>
+          <MissionGirl />
+          <section
+            className="nss-strip"
+            aria-label="How NSS volunteer book delivery works"
+          >
+            <div className="nss-step">
+              <div className="nss-step__head">
+                <span className="nss-step__no">1</span>
+                <h3>{pick('Pick an Available Book', 'പുസ്തകം തിരഞ്ഞെടുക്കുക')}</h3>
+              </div>
+              <p>
+                {siteLang === 'ml'
+                  ? 'അക്കൗണ്ട് ഇല്ലാതെ തന്നെ മലയാളം & ഇംഗ്ലീഷ് പുസ്തകങ്ങൾ ഇവിടെ തിരയാം.'
+                  : 'Neighbours in the nearby locality can browse Malayalam & English books here without creating an account.'}
+              </p>
             </div>
-            <p>
-              {siteLang === 'ml'
-                ? 'അക്കൗണ്ട് ഇല്ലാതെ തന്നെ മലയാളം & ഇംഗ്ലീഷ് പുസ്തകങ്ങൾ ഇവിടെ തിരയാം.'
-                : 'Neighbours in the nearby locality can browse Malayalam & English books here without creating an account.'}
-            </p>
-          </div>
-          <div className="nss-step">
-            <div className="nss-step__head">
-              <span className="nss-step__no">2</span>
-              <h3>{pick('Send Your Enquiry', 'അപേക്ഷ അയക്കുക')}</h3>
+            <div className="nss-step">
+              <div className="nss-step__head">
+                <span className="nss-step__no">2</span>
+                <h3>{pick('Send Your Enquiry', 'അപേക്ഷ അയക്കുക')}</h3>
+              </div>
+              <p>
+                {siteLang === 'ml'
+                  ? 'സാധാരണ / പാലിയേറ്റീവ് വിഭാഗം തിരഞ്ഞെടുത്ത് പേര്, ഫോൺ, സ്ഥലം, അടയാളം നൽകുക.'
+                  : 'Click Enquiry, choose Normal or Palliative, and enter Name, Phone, Place, and optional Landmark.'}
+              </p>
             </div>
-            <p>
-              {siteLang === 'ml'
-                ? 'സാധാരണ / പാലിയേറ്റീവ് വിഭാഗം തിരഞ്ഞെടുത്ത് പേര്, ഫോൺ, സ്ഥലം, അടയാളം നൽകുക.'
-                : 'Click Enquiry, choose Normal or Palliative, and enter Name, Phone, Place, and optional Landmark.'}
-            </p>
-          </div>
-          <div className="nss-step">
-            <div className="nss-step__head">
-              <span className="nss-step__no">3</span>
-              <h3>{pick('NSS Volunteer Delivery', 'NSS വൊളന്റിയർ വിതരണം')}</h3>
+            <div className="nss-step">
+              <div className="nss-step__head">
+                <span className="nss-step__no">3</span>
+                <h3>{pick('NSS Volunteer Delivery', 'NSS വൊളന്റിയർ വിതരണം')}</h3>
+              </div>
+              <p>
+                {siteLang === 'ml'
+                  ? 'അഡ്മിൻ അംഗീകരിച്ചാൽ NSS വൊളന്റിയർ പുസ്തകം നിങ്ങളുടെ അരികിൽ എത്തിക്കും.'
+                  : 'Once approved by the admin, the book is passed to an NSS Volunteer who delivers it to your location.'}
+              </p>
             </div>
-            <p>
-              {siteLang === 'ml'
-                ? 'അഡ്മിൻ അംഗീകരിച്ചാൽ Unit 301 NSS വൊളന്റിയർ പുസ്തകം നിങ്ങളുടെ അരികിൽ എത്തിക്കും.'
-                : 'Once approved by the admin, the book is passed to a Unit 301 NSS Volunteer who delivers it to your location.'}
-            </p>
-          </div>
+          </section>
         </section>
 
         <section className="filter-panel" aria-label="Search and filter books">
@@ -430,7 +374,7 @@ export function PublicLibraryPage() {
                   </option>
                   {categories.map((cat) => (
                     <option key={cat.id} value={String(cat.codeNumber)}>
-                      #{cat.codeNumber} — {cat.name}
+                      {catNo(cat.codeNumber)} — {catName(cat, siteLang)}
                     </option>
                   ))}
                 </select>
@@ -548,22 +492,26 @@ export function PublicLibraryPage() {
 
                   <div className="book-meta">
                     <span className="badge badge-category">
-                      #{book.category?.codeNumber}: {book.category?.name}
+                      {catNo(book.category?.codeNumber)}:{' '}
+                      {catName(book.category, siteLang)}
                     </span>
-                    {book.bookCode && <span>Acc: {book.bookCode}</span>}
-                    {book.callNo && <span>Call: {book.callNo}</span>}
-                    {book.shelfLocation && (
-                      <span>Shelf: {book.shelfLocation}</span>
+                    {book.bookCode && (
+                      <span>
+                        <span className="book-meta__key">
+                          {pick('Book No.', 'പുസ്തക നമ്പർ', ' / ')}:
+                        </span>{' '}
+                        {book.bookCode}
+                      </span>
                     )}
-                    {book.section && <span>{book.section}</span>}
-                    {book.genreMalayalam && (
-                      <span lang="ml">{book.genreMalayalam}</span>
+                    {book.shelfLocation && (
+                      <span>
+                        <span className="book-meta__key">
+                          {pick('Shelf', 'ഷെൽഫ്', ' / ')}:
+                        </span>{' '}
+                        {book.shelfLocation}
+                      </span>
                     )}
                   </div>
-
-                  {book.description && (
-                    <p className="book-desc">{book.description}</p>
-                  )}
                 </div>
 
                 <div>
@@ -620,7 +568,7 @@ export function PublicLibraryPage() {
         onSubmitted={() => {
           setOwlTip(
             pick(
-              'Sent! An NSS Unit 301 volunteer will deliver after approval.',
+              'Sent! An NSS volunteer will deliver after approval.',
               'അപേക്ഷ അയച്ചു! അംഗീകരിച്ചാൽ NSS വൊളന്റിയർ എത്തിക്കും.',
             ),
           );
@@ -628,6 +576,9 @@ export function PublicLibraryPage() {
         }}
       />
 
+      <DonateBooks />
+
+      <FooterCast />
       <FloatingOwl customMessage={owlTip} />
     </main>
   );
