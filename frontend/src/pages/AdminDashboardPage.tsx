@@ -938,10 +938,11 @@ export function AdminDashboardPage({
             <div className="excel-card">
               <h3>1. Upload Malayalam Books Excel</h3>
               <p className="field-hint">
-                Only 7 columns: Book No. (Accession Number), Shelf, Title
-                (English / Manglish &amp; മലയാളം), Author (English / Manglish
-                &amp; മലയാളം) and Category (pick from the drop-down). Download
-                the Sample Template, fill it in and upload it here.
+                Columns: Book No. (Accession Number), Shelf, Title (English /
+                Manglish &amp; മലയാളം), Author (English / Manglish &amp;
+                മലയാളം), Category (pick from the drop-down) and, optionally,
+                സംഭാവന ചെയ്തയാൾ (donor&apos;s name in Malayalam). Download the
+                Sample Template, fill it in and upload it here.
               </p>
               <div className="field">
                 <label htmlFor="excel-malayalam">Select Malayalam .xlsx</label>
@@ -987,9 +988,10 @@ export function AdminDashboardPage({
             <div className="excel-card">
               <h3>2. Upload English Books Excel</h3>
               <p className="field-hint">
-                Only 5 columns: Book No. (Accession Number), Shelf, Author
-                Name, Book Name and Category (pick from the drop-down).
-                Download the Sample Template, fill it in and upload it here.
+                Columns: Book No. (Accession Number), Shelf, Author Name, Book
+                Name, Category (pick from the drop-down) and, optionally,
+                Donated By (donor&apos;s name). Download the Sample Template,
+                fill it in and upload it here.
               </p>
               <div className="field">
                 <label htmlFor="excel-english">Select English .xlsx</label>

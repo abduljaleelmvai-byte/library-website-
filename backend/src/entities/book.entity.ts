@@ -102,6 +102,10 @@ export class Book {
   @Column({ type: 'text', nullable: true })
   description: string | null;
 
+  /** Optional: name of the person who donated this book. */
+  @Column({ name: 'donor_name', type: 'varchar', length: 160, nullable: true })
+  donorName: string | null;
+
   @Column({ name: 'is_available', type: 'boolean', default: true })
   isAvailable: boolean;
 

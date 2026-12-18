@@ -67,6 +67,7 @@ export function BookFormModal({
   const [section, setSection] = useState('');
   const [genre, setGenre] = useState('');
   const [shelfLocation, setShelfLocation] = useState('');
+  const [donorName, setDonorName] = useState('');
   const [description, setDescription] = useState('');
   const [isAvailable, setIsAvailable] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -159,6 +160,7 @@ export function BookFormModal({
       setSection(editingBook.section || '');
       setGenre(editingBook.genre || '');
       setShelfLocation(editingBook.shelfLocation || '');
+      setDonorName(editingBook.donorName || '');
       setDescription(editingBook.description || '');
       setIsAvailable(editingBook.isAvailable);
     } else {
@@ -173,6 +175,7 @@ export function BookFormModal({
       setSection('');
       setGenre('');
       setShelfLocation('');
+      setDonorName('');
       setDescription('');
       setIsAvailable(true);
     }
@@ -229,6 +232,7 @@ export function BookFormModal({
         section: section.trim() || undefined,
         genre: genre.trim() || undefined,
         shelfLocation: shelfLocation.trim() || undefined,
+        donorName: donorName.trim() || undefined,
         description: description.trim() || undefined,
         isAvailable,
       };
@@ -243,6 +247,7 @@ export function BookFormModal({
           section: section.trim() || null,
           genre: genre.trim() || null,
           shelfLocation: shelfLocation.trim() || null,
+          donorName: donorName.trim() || null,
           description: description.trim() || null,
         });
       } else {
@@ -473,6 +478,23 @@ export function BookFormModal({
               ))}
             </select>
           </div>
+        </div>
+
+        <div className="field">
+          <label htmlFor="book-donor">
+            {isMalayalam
+              ? 'സംഭാവന ചെയ്തയാൾ (Donated By – optional)'
+              : 'Donated By (optional)'}
+          </label>
+          <input
+            id="book-donor"
+            name="donorName"
+            type="text"
+            lang={isMalayalam ? 'ml' : undefined}
+            value={donorName}
+            onChange={(e) => setDonorName(e.target.value)}
+            placeholder={isMalayalam ? 'ഉദാ: പി. രാമചന്ദ്രൻ' : 'e.g. Anitha Joseph'}
+          />
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

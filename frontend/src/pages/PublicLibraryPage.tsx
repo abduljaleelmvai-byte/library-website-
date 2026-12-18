@@ -512,6 +512,25 @@ export function PublicLibraryPage() {
                       </span>
                     )}
                   </div>
+
+                  {book.donorName && (
+                    <div className="book-donor">
+                      <span className="book-donor__icon" aria-hidden="true">
+                        🎁
+                      </span>
+                      <span className="book-donor__text">
+                        <span className="book-donor__label">
+                          {pick('Donated by', 'സംഭാവന ചെയ്തത്', ' · ')}
+                        </span>
+                        <strong
+                          className="book-donor__name"
+                          lang={/[\u0D00-\u0D7F]/.test(book.donorName) ? 'ml' : undefined}
+                        >
+                          {book.donorName}
+                        </strong>
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div>

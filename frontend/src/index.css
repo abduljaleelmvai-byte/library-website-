@@ -3063,3 +3063,44 @@ th[aria-sort='descending'] .sort-btn::after {
   font-weight: 700;
   color: var(--ink-2);
 }
+
+/* ---- Book card: donor's name in its own highlighted box ---- */
+.book-donor {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.75rem 0 0;
+  padding: 0.55rem 0.75rem;
+  background: linear-gradient(135deg, #fff4d6, #fde6c8);
+  border: 1.5px solid var(--coconut-2);
+  border-left: 5px solid var(--red);
+  border-radius: 10px;
+  box-shadow: var(--sh-hair);
+}
+.book-donor__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #fffaf0;
+  border: 1.5px solid var(--coconut-2);
+  font-size: 1rem;
+}
+.book-donor__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.book-donor__label {
+  font: 700 0.66rem/1.2 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--red-deep);
+}
+.book-donor__name {
+  font: 800 1rem/1.3 var(--sans);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
