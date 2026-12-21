@@ -1,12 +1,61 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+
+const SCROLL_TOP_REVEAL_PX = 80;
+const SCROLL_DELTA_THRESHOLD_PX = 8;
 
 export function Header() {
   const { user, loading, logout } = useAuth();
   const { siteLang, setSiteLang } = useLanguage();
   const location = useLocation();
   const navigate = useNavigate();
+  const [hidden, setHidden] = useState(false);
+  const lastScrollY = useRef(0);
+
+  useEffect(() => {
+    setHidden(false);
+    lastScrollY.current = typeof window !== 'undefined' ? window.scrollY : 0;
+  }, [location.pathname]);
+
+  useEffect(() => {
+    lastScrollY.current = window.scrollY;
+    let frameId = 0;
+
+    const updateOnScroll = () => {
+      frameId = 0;
+      const currentY = Math.max(0, window.scrollY);
+      const delta = currentY - lastScrollY.current;
+
+      if (currentY <= SCROLL_TOP_REVEAL_PX) {
+        setHidden(false);
+        lastScrollY.current = currentY;
+        return;
+      }
+
+      if (Math.abs(delta) < SCROLL_DELTA_THRESHOLD_PX) {
+        return;
+      }
+
+      setHidden(delta > 0);
+      lastScrollY.current = currentY;
+    };
+
+    const handleScroll = () => {
+      if (frameId === 0) {
+        frameId = window.requestAnimationFrame(updateOnScroll);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (frameId !== 0) {
+        window.cancelAnimationFrame(frameId);
+      }
+    };
+  }, []);
 
   const handleLogout = () => {
     logout();
@@ -14,7 +63,7 @@ export function Header() {
   };
 
   return (
-    <header className="site-header">
+    <header className={`site-header${hidden ? ' site-header--hidden' : ''}`}>
       <div className="container site-header-inner">
         <Link to="/" className="brand">
           <span className="brand-mark brand-mark--logo">

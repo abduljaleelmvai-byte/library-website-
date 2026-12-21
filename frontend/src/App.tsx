@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { Header } from './components/Header';
+import { PromotersStrip } from './components/PromotersStrip';
 import { PublicLibraryPage } from './pages/PublicLibraryPage';
 import { BookReviewsPage } from './pages/BookReviewsPage';
 import { LoginPage } from './pages/LoginPage';
@@ -47,6 +48,8 @@ function Footer() {
     <footer className="site-footer">
       {siteLang !== 'en' && <FooterQuote quote={QUOTE_ML} lang="ml" />}
       {siteLang !== 'ml' && <FooterQuote quote={QUOTE_EN} lang="en" />}
+
+      <PromotersStrip />
 
       <address className="footer-address" aria-label="Library address and contact">
         <span className="footer-address__item">
